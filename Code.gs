@@ -106,7 +106,7 @@ function doGet(e) {
 /* ================= API front door (for the GitHub Pages page) =================
    The GitHub page cannot use google.script.run, so it sends a POST to this script's /exec link with a small JSON body:
    {"fn": "api_login", "args": ["U-01", "1234"]}. The body is sent as text/plain so browsers do not need a CORS
-   pre-check. Only the seven app functions below can be called this way; everything else is refused.
+   pre-check. Only the eight app functions below can be called this way; everything else is refused.
    The reply is always JSON: {"ok": true, "v": <result>} or {"ok": false, "err": "<message shown to the user>"}.
    The same PIN sign-in, session token, roles, lock and checks apply exactly as when the page is served by Apps Script. */
 const API_VERSION = '4.4';
@@ -117,7 +117,8 @@ const API_FNS = {
   api_boot: (a) => api_boot(a[0]),
   api_changePin: (a) => api_changePin(a[0], a[1], a[2]),
   api_do: (a) => api_do(a[0], a[1], a[2]),
-  api_photo: (a) => api_photo(a[0], a[1])   // v4.4: one item photo, read on demand
+  api_photo: (a) => api_photo(a[0], a[1]),   // v4.4: one item photo, read on demand
+  api_avatars: (a) => api_avatars(a[0])      // v4.4: profile photos
 };
 function doPost(e) {
   let req;
@@ -326,25 +327,26 @@ function snapClear_() {
    (which items have a photo, and when it changed); the picture itself is fetched when someone opens that item. */
 const PHOTO_TAB = 'ItemPhotos', PHOTO_COLS = ['item_id', 'updated_at', 'user_id', 'mime', 'bytes', 'data'], PHOTO_MAX = 48000;
 const PHOTO_MIME = ['image/webp', 'image/jpeg', 'image/png'];
-function photoSheet_(create) {
-  const ss = ss_(); let sh = ss.getSheetByName(PHOTO_TAB);
+function tabGet_(name, cols, create) {   // a photo tab; made (with headers) the first time it is needed
+  const ss = ss_(); let sh = ss.getSheetByName(name);
   if (!sh && create) {
-    try { sh = ss.insertSheet(PHOTO_TAB); } catch (e) { sh = ss.getSheetByName(PHOTO_TAB); }
-    sh.getRange(1, 1, 1, PHOTO_COLS.length).setValues([PHOTO_COLS]).setFontWeight('bold').setBackground('#0F3D2B').setFontColor('#FFFFFF');
+    try { sh = ss.insertSheet(name); } catch (e) { sh = ss.getSheetByName(name); }
+    sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold').setBackground('#0F3D2B').setFontColor('#FFFFFF');
     sh.setFrozenRows(1);
-    try { sh.getRange('A:A').setNumberFormat('@'); sh.getRange('F:F').setNumberFormat('@'); sh.setColumnWidth(6, 260); } catch (e) {}
+    try { sh.getRange('A:A').setNumberFormat('@'); sh.getRange(1, cols.length, sh.getMaxRows(), 1).setNumberFormat('@'); sh.setColumnWidth(cols.length, 260); } catch (e) {}
   }
   return sh;
 }
+const photoSheet_ = create => tabGet_(PHOTO_TAB, PHOTO_COLS, create);
 function photoRow_(sh, itemId) {   // row number of an item's photo, or 0
   const last = sh.getLastRow(); if (last < 2) return 0;
   const ids = sh.getRange(2, 1, last - 1, 1).getValues();
   for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === itemId) return i + 2;
   return 0;
 }
-function photoIndex_() {   // {item_id: time of last change} — only the two small columns are read
+function photoIndex_(sh0) {   // {item_id: time of last change} — only the two small columns are read
   try {
-    const sh = photoSheet_(false); if (!sh) return {};
+    const sh = sh0 === undefined ? photoSheet_(false) : sh0; if (!sh) return {};
     const last = sh.getLastRow(); if (last < 2) return {};
     const o = {}; sh.getRange(2, 1, last - 1, 2).getValues().forEach(r => { if (r[0]) o[String(r[0])] = r[1] instanceof Date ? r[1].getTime() : (+r[1] || 1); });
     return o;
@@ -356,6 +358,19 @@ function api_photo(token, itemId) {
   const r = photoRow_(sh, String(itemId || '')); if (!r) return null;
   const v = sh.getRange(r, 1, 1, PHOTO_COLS.length).getValues()[0];
   return {id: String(v[0]), ts: v[1] instanceof Date ? v[1].getTime() : +v[1] || 0, mime: String(v[3] || 'image/jpeg'), data: String(v[5] || '')};
+}
+
+/* v4.4: profile photos. Same idea as item photos, smaller (a square of about 320 px), in their own tab "UserPhotos".
+   Everyone may set or remove their own photo; an Administrator (user.manage) may do it for anyone. */
+const AV_TAB = 'UserPhotos', AV_COLS = ['user_id', 'updated_at', 'mime', 'bytes', 'data'], AV_MAX = 24000;
+const avSheet_ = create => tabGet_(AV_TAB, AV_COLS, create);
+const avIndex_ = () => photoIndex_(avSheet_(false));
+function api_avatars(token) {   // every profile photo at once (they are small): {user_id: {ts, mime, data}}
+  begin_(); auth_(token);
+  const sh = avSheet_(false), o = {}; if (!sh) return o;
+  const last = sh.getLastRow(); if (last < 2) return o;
+  sh.getRange(2, 1, last - 1, AV_COLS.length).getValues().forEach(r => { if (r[0] && r[4]) o[String(r[0])] = {ts: r[1] instanceof Date ? r[1].getTime() : +r[1] || 0, mime: String(r[2] || 'image/jpeg'), data: String(r[4])}; });
+  return o;
 }
 
 /* ================= setup ================= */
@@ -382,7 +397,7 @@ function setupDatabase() {
     sh.setFrozenRows(1);
     formatSheet_(sh, n);
   });
-  photoSheet_(true);   // v4.4: item photos tab
+  photoSheet_(true); avSheet_(true);   // v4.4: item photos and profile photos tabs
   const def = ss.getSheetByName('Sheet1'); if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
   _ss = ss; begin_();
   if (!read_('Users').length) seedUsers_();
@@ -1117,6 +1132,26 @@ function run_(u, a, p) {
     touch(it); audit_(u, had ? 'PHOTO_REPLACED' : 'PHOTO_ADDED', it.code + ' · ' + it.name, 'Item photo ' + (had ? 'replaced' : 'added') + ' (' + Math.round(data.length * 3 / 4 / 1024) + ' KB)');
     return {msg: 'Photo ' + (had ? 'replaced' : 'added') + ' for ' + it.name + '.'};
   }
+  case 'avatar.set': {   // v4.4: profile photo (yours, or anyone's for an Administrator)
+    const tid = String(p.userId || u.user_id); if (tid !== u.user_id) need('user.manage');
+    const who = read_('Users').find(x => x.user_id === tid); if (!who) throw new Error('User not found.');
+    const mime = String(p.mime || ''), data = String(p.data || '').replace(/^data:[^,]*,/, '');
+    if (PHOTO_MIME.indexOf(mime) < 0) throw new Error('Photo must be a JPEG, WebP or PNG picture.');
+    if (!data || !/^[A-Za-z0-9+/]+=*$/.test(data)) throw new Error('The photo could not be read. Try another picture.');
+    if (data.length > AV_MAX) throw new Error('The profile photo is too large (' + Math.round(data.length / 1000) + 'k characters; the limit is ' + AV_MAX / 1000 + 'k).');
+    flush_();
+    const sh = avSheet_(true), r = photoRow_(sh, tid) || Math.max(sh.getLastRow(), 1) + 1, had = r <= sh.getLastRow();
+    sh.getRange(r, 1, 1, AV_COLS.length).setValues([[tid, new Date(), mime, Math.round(data.length * 3 / 4), data]]);
+    audit_(u, had ? 'PROFILE_PHOTO_REPLACED' : 'PROFILE_PHOTO_ADDED', who.name, tid === u.user_id ? 'Own profile photo' : 'Profile photo set by ' + u.name);
+    return {msg: tid === u.user_id ? 'Your profile photo is saved.' : 'Profile photo saved for ' + who.name + '.'};
+  }
+  case 'avatar.del': {
+    const tid = String(p.userId || u.user_id); if (tid !== u.user_id) need('user.manage');
+    const who = read_('Users').find(x => x.user_id === tid); if (!who) throw new Error('User not found.');
+    const sh = avSheet_(false), r = sh ? photoRow_(sh, tid) : 0; if (!r) throw new Error('There is no profile photo to remove.');
+    sh.deleteRow(r); audit_(u, 'PROFILE_PHOTO_REMOVED', who.name, tid === u.user_id ? 'Own profile photo' : 'Removed by ' + u.name);
+    return {msg: tid === u.user_id ? 'Your profile photo is removed.' : 'Profile photo removed for ' + who.name + '.'};
+  }
   case 'photo.del': {
     need('item.edit'); const it = item(p.id), sh = photoSheet_(false), r = sh ? photoRow_(sh, it.item_id) : 0;
     if (!r) throw new Error('This item has no photo.');
@@ -1256,7 +1291,8 @@ function boot_(u, allowSnap) {
     if (!health) { health = health_(); try { CacheService.getScriptCache().put(HEALTH_KEY, JSON.stringify(health), HEALTH_SECS); } catch (e) {} } }
   return {
     now: Date.now(),
-    me: {id: u.user_id, name: u.name, role: u.role, perms, pinDefault: isTrue_(u.pin_is_default)},
+    me: {id: u.user_id, name: u.name, role: u.role, perms, pinDefault: isTrue_(u.pin_is_default), photo: (core.avatars || {})[u.user_id] || 0},
+    avatars: core.avatars || {},
     ref: core.ref, items: core.items, txns: core.txns, loans: core.loans, prices: core.prices,
     rules: Object.assign({}, core.rules, {resetLock: can_(u, 'data.seed') ? core.rules.resetLock : null}),
     approvals,
@@ -1313,6 +1349,7 @@ function bootCore_(nm) {   // everything that is the same for every user; this i
     rules: {writeOffLimit: writeOffLimit_(), writeOffReasons: WRITE_OFF_REASONS, siteUseReason: SITE_USE_REASON, importMax: IMPORT_MAX_ROWS, live: PropertiesService.getScriptProperties().getProperty('LIVE_MODE') === '1', resetLock: liveLock_()},   // shown only to users who may reset (see boot_)
     integrity: integrity_(),
     users: read_('Users').map(x => ({id: x.user_id, name: x.name, role: x.role, active: isTrue_(x.active), pinDefault: isTrue_(x.pin_is_default), lastLogin: ms_(x.last_login)})),
+    avatars: avIndex_()   // v4.4: {user_id: time the profile photo changed}
   };
 }
 

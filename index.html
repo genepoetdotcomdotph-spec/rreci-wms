@@ -53,6 +53,17 @@ button{font-family:inherit}
 .icon-btn .badge{position:absolute;top:2px;right:1px;background:var(--crit);color:#fff;font:600 9.5px var(--mono);border-radius:99px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 3px;border:2px solid var(--bg)}
 .burger{display:none}
 .rolebox{display:flex;align-items:center;gap:10px;border-left:1px solid var(--line);padding-left:12px}
+button.rolebox{background:none;border-top:0;border-right:0;border-bottom:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:44px;border-radius:0 8px 8px 0;padding-right:6px}
+button.rolebox:hover .avatar{box-shadow:0 0 0 2px var(--accent)}
+.avatar.av{overflow:hidden;flex:none;transition:box-shadow .15s ease}.av img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar.av-sm{width:26px;height:26px;font-size:10.5px;border-radius:50%}.avatar.av-xl{width:104px;height:104px;font-size:34px;border-radius:18px;box-shadow:0 6px 18px rgba(15,61,43,.18)}
+.avatar.av:not(.av-sm):not(.av-xl){border-radius:9px}
+.u-name{display:inline-flex;align-items:center;gap:9px}
+.prof{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.prof-txt{flex:1;min-width:200px}.prof-txt b{display:block;font:700 18px 'Overpass',system-ui,sans-serif}.prof-txt span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.prof-txt small{display:block;color:var(--mut);font-size:12px;margin-top:8px;line-height:1.4}.prof-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.prof-more{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.set-prof{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:left;cursor:pointer;color:var(--ink);min-height:44px}
+.set-prof:hover{border-color:var(--accent)}.set-prof span{flex:1}.set-prof b{display:block;font-size:14px}.set-prof small{display:block;color:var(--mut);font-size:12px}.set-prof>svg{width:18px;height:18px;color:var(--mut)}
 .avatar{width:34px;height:34px;background:var(--accent-bg);color:var(--accent-ink);font:700 13px var(--mono);display:grid;place-items:center;border-radius:6px}
 .who b{display:block;font-size:12.5px;line-height:1.2;white-space:nowrap}.who span{font:600 12px 'Overpass',system-ui,sans-serif;letter-spacing:.08em;color:var(--accent-ink)}
 .main{flex:1;padding:26px 28px 70px;max-width:1500px;width:100%;margin:0 auto}
@@ -748,7 +759,7 @@ function handleErr(e){let m=(e&&e.message||String(e)).replace(/^Error:\s*/,'');
   if(/SESSION_EXPIRED/.test(m))return logout('Your session expired. Please sign in again.');
   toast('err','Not saved',m);}
 let D_AT=0;
-function setData(d){D=d;D_AT=Date.now();IX={items:{},locs:{},projs:{}};d.items.forEach(i=>IX.items[i.id]=i);d.ref.locations.forEach(l=>IX.locs[l.id]=l);d.ref.projects.forEach(p=>IX.projs[p.id]=p);}
+function setData(d){D=d;D_AT=Date.now();setTimeout(avSync,0);IX={items:{},locs:{},projs:{}};d.items.forEach(i=>IX.items[i.id]=i);d.ref.locations.forEach(l=>IX.locs[l.id]=l);d.ref.projects.forEach(p=>IX.projs[p.id]=p);}
 function act(action,payload,{keepModal=false}={}){busy(true);
   return call('api_do',TOKEN,action,payload).then(r=>{busy(false);setData(r.data);if(!keepModal)closeModal();render();
     if(r.msg)toast('ok','Saved',r.msg);(r.warnings||[]).forEach(w=>toast('warn','Caution',w));return r;})
@@ -873,7 +884,7 @@ function render(){
   <div class="tsearch"><i data-lucide="search"></i><input id="gsearch" placeholder="Search…" autocomplete="off"></div><div class="tb-spacer"></div>
   <div class="tb-right"><button class="icon-btn" data-act="go" data-v="dashboard" title="Warnings" data-short="!"><i data-lucide="bell"></i>${nW?`<b class="badge">${nW}</b>`:''}</button>
   ${viewSw()}${fsBtn()}
-  <div class="rolebox"><div class="avatar">${esc(ini)}</div><div class="who"><b>${esc(me.name)}</b><span>${esc(me.role)}</span></div></div>
+  <button type="button" class="rolebox" data-act="profile" title="My profile and photo">${avHTML(me.id,me.name,'avatar')}<div class="who"><b>${esc(me.name)}</b><span>${esc(me.role)}</span></div></button>
   <button class="icon-btn" data-act="settings" title="Settings" data-short="⚙"><i data-lucide="settings"></i></button><button class="icon-btn" data-act="pin-modal" title="Change PIN" data-short="PIN"><i data-lucide="key-round"></i></button><button class="icon-btn" data-act="lock" title="Lock / sign out" data-short="Exit"><i data-lucide="log-out"></i></button></div></header>
   <main class="main" id="view">${(VIEW[S.route]||VIEW.dashboard)()}</main></div>`;
   $('#gsearch').addEventListener('keydown',e=>{if(e.key==='Enter'){S.inv=freshInv();S.inv.status='all';S.inv.q=e.target.value;go('inventory');}});
@@ -1327,7 +1338,7 @@ function openBlankForm(){if(!guard('data.seed','empty the inventory'))return;
     onSubmit:v=>{if(String(v.confirm).trim().toUpperCase()!=='EMPTY'){toast('err','Not confirmed','Type EMPTY to confirm.');return null;}return act('data.blank',{lists:v.lists,confirm:'EMPTY'});}});}
 function VIEW_admin(){const t=(S.adminTab==='users'&&!D.users)?'ref':S.adminTab,tab=(v,l,n)=>`<button class="tab ${t===v?'on':''}" data-act="admin-tab" data-v="${v}">${l}${n!=null?`<em>${n}</em>`:''}</button>`;
   const err=(D.integrity||[]).length;let body='';
-  if(t==='users'&&D.users)body=panel('Users &amp; PINs','',tbl(['ID','Name','Role','Status','PIN','Last sign-in',''],D.users.map(u=>`<tr><td class="mono">${u.id}</td><td><b>${esc(u.name)}</b></td><td>${esc(u.role)}</td><td>${u.active?'<span class="chip ok">Active</span>':'<span class="chip crit">Disabled</span>'}</td><td>${u.pinDefault?'<span class="chip low">Must change</span>':'<span class="chip ok">Personal</span>'}</td><td class="mono">${fdt(u.lastLogin)}</td><td class="row-actions"><button class="btn ghost sm" data-act="user-edit" data-id="${u.id}">Edit / reset PIN</button></td></tr>`).join(''),[],''),'',btn('user-edit','plus','Add user','primary','data-id=""'));
+  if(t==='users'&&D.users)body=panel('Users &amp; PINs','',tbl(['ID','Name','Role','Status','PIN','Last sign-in',''],D.users.map(u=>`<tr><td class="mono">${u.id}</td><td><span class="u-name">${avHTML(u.id,u.name,'avatar av-sm')}<b>${esc(u.name)}</b></span></td><td>${esc(u.role)}</td><td>${u.active?'<span class="chip ok">Active</span>':'<span class="chip crit">Disabled</span>'}</td><td>${u.pinDefault?'<span class="chip low">Must change</span>':'<span class="chip ok">Personal</span>'}</td><td class="mono">${fdt(u.lastLogin)}</td><td class="row-actions">${avOK()?`<button class="btn ghost sm" data-act="profile" data-uid="${u.id}" title="Profile photo"><i data-lucide="camera"></i>Photo</button>`:''}<button class="btn ghost sm" data-act="user-edit" data-id="${u.id}">Edit / reset PIN</button></td></tr>`).join(''),[],''),'',btn('user-edit','plus','Add user','primary','data-id=""'));
   else if(t==='ref')body=codeLettersHTML()+`<div class="grid">${[['supplier','Suppliers',D.ref.suppliers.map(x=>x.name)],['discipline','Disciplines',D.ref.disciplines.map(x=>x.name)],['project','Projects',D.ref.projects.map(x=>x.id+' · '+x.name)],['location','Locations',D.ref.locations.map(x=>x.id+' · '+x.name)]].map(([k,l,rows])=>`<div class="c6">${panel(l,rows.length+' RECORDS',`<div class="panel-body" style="max-height:240px;overflow:auto">${rows.map(r=>`<div class="mini-row">${esc(r)}</div>`).join('')}</div>`,'',`<button class="link" data-act="ref-add" data-t="${k}"><i data-lucide="plus"></i>Add</button>`)}</div>`).join('')}</div>`
     +panel('Units of measure',(D.ref.units||[]).filter(u=>u.dec).length+' TAKE DECIMALS',`<div class="panel-body">${(D.ref.units||[]).map(u=>`<div class="unit-row"><b>${esc(u.uom)}</b><span class="grow" style="flex:1">${u.dec?'Decimals allowed (up to 2)':'Whole numbers only'}</span>${can('ref.manage')?`<button class="btn ghost sm" data-act="unit-dec" data-id="${esc(u.uom)}" data-v="${u.dec?'':'1'}">${u.dec?'Make whole only':'Allow decimals'}</button>`:''}</div>`).join('')}</div>`);
   else if(t==='integrity')body=panel('Data Integrity Check',err+' FINDINGS',`<div class="panel-body">${(D.integrity||[]).map(x=>`<div class="banner ${x.level==='error'?'crit':'warn'}" style="margin-bottom:6px"><span class="grow">${esc(x.msg)}</span><span class="mono">${esc(x.ref)}</span></div>`).join('')||'<div class="banner info">'+SIGN.ok+'No problems found. Ledger and balances agree.</div>'}</div>`,'',`<button class="link" data-act="recheck"><i data-lucide="refresh-cw"></i>Re-check</button>`);
@@ -1386,19 +1397,46 @@ function photoLoad(i){if(!photoOK()||!i.photo)return;
   const ts=i.photo,pr=call('api_photo',TOKEN,i.id).then(r=>{PHOTO[i.id]={ts,url:r&&r.data?'data:'+r.mime+';base64,'+r.data:''};photoPaint(IX.items[i.id]||i);})
     .catch(()=>{delete PHOTO[i.id];const f=$('#ph-'+i.id);if(f)f.innerHTML='<div class="ph-msg">The photo could not load. Check your signal and open the item again.</div>';});
   PHOTO[i.id]={ts,p:pr,url:null};}
-async function shrinkPhoto(file){
+async function shrinkPhoto(file,o){o=Object.assign({side:900,limit:PHOTO_LIMIT,square:false},o||{});
   if(file.type&&!/^image\//.test(file.type))throw new Error('Please choose a picture file.');
   const src=URL.createObjectURL(file);
   try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('This picture type cannot be opened here. Try a JPEG or PNG.'));im.src=src;});
     const mime=document.createElement('canvas').toDataURL('image/webp').indexOf('data:image/webp')===0?'image/webp':'image/jpeg';
-    let side=900,q=0.8;
-    for(let k=0;k<16;k++){const sc=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc));
-      const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+    let side=o.side,q=0.8;const nw=img.naturalWidth,nh=img.naturalHeight,cs=Math.min(nw,nh),sx=o.square?(nw-cs)/2:0,sy=o.square?(nh-cs)/2:0,srcW=o.square?cs:nw,srcH=o.square?cs:nh;
+    for(let k=0;k<16;k++){const sc=Math.min(1,side/Math.max(srcW,srcH)),w=Math.max(1,Math.round(srcW*sc)),h=Math.max(1,Math.round(srcH*sc));
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,sx,sy,srcW,srcH,0,0,w,h);
       const du=cv.toDataURL(mime,q),b64=du.slice(du.indexOf(',')+1);
-      if(b64.length<=PHOTO_LIMIT)return {mime,data:b64,w,h,kb:Math.round(b64.length*3/4/1024)};
+      if(b64.length<=o.limit)return {mime,data:b64,w,h,kb:Math.round(b64.length*3/4/1024)};
       if(q>0.5)q=Math.round((q-0.1)*100)/100;else side=Math.round(side*0.82);}
     throw new Error('The picture is too detailed to fit. Try a closer, simpler shot.');}
   finally{URL.revokeObjectURL(src);}}
+/* v4.4: profile photos. A square from the middle of the picture, about 320 px, saved as base64 in the UserPhotos tab.
+   All profile photos are fetched together once after sign-in (they are small); your own is also kept on this device
+   so it shows straight away after a refresh. */
+const AV={},AV_LIMIT=22000;let AV_NEXT=null,AV_BUSY=false;
+const avOK=()=>!!(D&&D.avatars);
+const avIni=n=>String(n||'?').replace(/^(engr|dr|atty|arch)\.?\s+/i,'').split(/\s+/).filter(Boolean).map(x=>x[0]).join('').replace(/[^A-Za-z]/g,'').slice(0,2).toUpperCase()||'?';
+const avInner=(uid,n)=>AV[uid]&&AV[uid].url?`<img src="${AV[uid].url}" alt="">`:esc(avIni(n));
+const avHTML=(uid,n,cls)=>`<span class="${cls||'avatar'} av ${AV[uid]&&AV[uid].url?'has':''}" data-av="${esc(uid)}" data-n="${esc(n)}" aria-hidden="true">${avInner(uid,n)}</span>`;
+function avPaint(){document.querySelectorAll('[data-av]').forEach(el=>{const u=el.dataset.av;el.innerHTML=avInner(u,el.dataset.n);el.classList.toggle('has',!!(AV[u]&&AV[u].url));});}
+function avKeep(uid){if(!D||uid!==D.me.id)return;try{const a=AV[uid];if(a&&a.url)localStorage.setItem('wms.av.'+uid,JSON.stringify(a));else localStorage.removeItem('wms.av.'+uid);}catch(e){}}
+function avSync(){if(!avOK())return;const ix=D.avatars;
+  if(AV_NEXT&&ix[AV_NEXT.uid]){AV[AV_NEXT.uid]={ts:ix[AV_NEXT.uid],url:AV_NEXT.url};avKeep(AV_NEXT.uid);AV_NEXT=null;}
+  Object.keys(AV).forEach(u=>{if(!ix[u]){delete AV[u];avKeep(u);}});
+  const me=D.me.id;if(ix[me]&&!(AV[me]&&AV[me].ts===ix[me])){try{const c=JSON.parse(localStorage.getItem('wms.av.'+me)||'null');if(c&&c.ts===ix[me])AV[me]=c;}catch(e){}}
+  avPaint();
+  if(AV_BUSY||!Object.keys(ix).some(u=>!(AV[u]&&AV[u].ts===ix[u])))return;
+  AV_BUSY=true;call('api_avatars',TOKEN).then(m=>{Object.keys(m||{}).forEach(u=>{AV[u]={ts:m[u].ts,url:'data:'+m[u].mime+';base64,'+m[u].data};});avKeep(D&&D.me.id);avPaint();}).catch(()=>{}).finally(()=>{AV_BUSY=false;});}
+function openProfile(uid){if(!D)return;uid=uid||D.me.id;const self=uid===D.me.id;if(!self&&!guard('user.manage','change other people\'s photos'))return;
+  const u=self?D.me:(D.users||[]).find(x=>x.id===uid);if(!u)return;const has=avOK()&&!!D.avatars[uid];
+  openModal(`<div class="m-head"><div><div class="m-kicker">${self?'MY PROFILE':'USER PROFILE'}</div><h3>${esc(u.name)}</h3></div><button class="icon-btn" data-act="modal-close" title="Close"><i data-lucide="x"></i></button></div>
+  <div class="m-body"><div class="prof">${avHTML(uid,u.name,'avatar av-xl')}<div class="prof-txt"><b>${esc(u.name)}</b><span>${esc(u.role)} · ${esc(uid)}</span>
+  ${avOK()?`<div class="prof-acts"><button type="button" class="btn primary sm" data-act="avatar-pick" data-uid="${esc(uid)}"><i data-lucide="camera"></i>${has?'Change photo':'Upload photo'}</button>${has?`<button type="button" class="btn ghost sm" data-act="avatar-del" data-uid="${esc(uid)}"><i data-lucide="trash-2"></i>Remove</button>`:''}</div>
+  <small>Take one with your phone or choose a picture. The middle of it is cut to a square and made small before saving.</small>`:'<small>Profile photos become available once the Administrator updates the server code.</small>'}</div></div>
+  ${self?`<div class="prof-more"><button type="button" class="btn sm" data-act="pin-modal"><i data-lucide="key-round"></i>Change PIN</button></div>`:''}</div>`);}
+function avatarPick(uid){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];if(!f)return;let ph;busy(true);try{ph=await shrinkPhoto(f,{side:320,limit:AV_LIMIT,square:true});}catch(e){busy(false);return toast('err','Photo',e.message||String(e));}busy(false);
+    AV_NEXT={uid,url:'data:'+ph.mime+';base64,'+ph.data};const r=await act('avatar.set',{userId:uid,mime:ph.mime,data:ph.data},{keepModal:true});if(!r)AV_NEXT=null;else openProfile(uid);});inp.click();}
 function photoPick(id){if(!guard('item.edit','change item photos'))return;const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
   inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];if(f)photoSave(id,f);});inp.click();}
 async function photoSave(id,f){let ph;busy(true);try{ph=await shrinkPhoto(f);}catch(e){busy(false);return toast('err','Photo',e.message||String(e));}busy(false);
@@ -1626,6 +1664,7 @@ function openSettings(){
   const row=(t,h,c)=>`<div class="set-row"><div class="set-txt"><b>${t}</b></div><div class="set-ctl">${c}</div></div>`;
   openModal(`<div class="m-head"><div><div class="m-kicker">PREFERENCES</div><h3>Settings</h3></div><button class="icon-btn" data-act="modal-close" title="Close"><i data-lucide="x"></i></button></div>
   <div class="m-body set-body">
+    <button type="button" class="set-prof" data-act="profile">${avHTML(D.me.id,D.me.name,'avatar')}<span><b>${esc(D.me.name)}</b><small>${esc(D.me.role)} · My profile &amp; photo</small></span><i data-lucide="chevron-right"></i></button>
     <div class="set-grp">DISPLAY</div>
     ${row('Simple Mode','One screen only: what needs attention, the item list, the chosen item and a status bar. No menus to learn.',sw('simple',CFG.simple))}
     ${row('Appearance','Light, dark, or whatever this device is set to.',se('theme',[['auto','Follow device'],['light','Light'],['dark','Dark']],CFG.theme))}
@@ -1849,7 +1888,8 @@ const ACT={
   'set-reset':()=>{CFG=Object.assign({},CFG_DEF);cfgSave();cfgApply();if(D)render();openSettings();toast('ok','Settings','Back to the default look and behaviour.');},
   'ref-back':()=>{const f=S._back;S._back=null;closeModal();if(f)f();},
   'confirm-cancel':()=>{const f=S._cancel;S._confirm=null;S._cancel=null;closeModal();if(f)f();},
-  'photo-pick':d=>photoPick(d.id),'photo-view':d=>photoView(d.id),
+  'photo-pick':d=>photoPick(d.id),'profile':d=>openProfile(d.uid),'avatar-pick':d=>avatarPick(d.uid),
+  'avatar-del':d=>{const uid=d.uid,self=uid===D.me.id,u=self?D.me:(D.users||[]).find(x=>x.id===uid);confirmBox({kicker:'REMOVE PROFILE PHOTO',title:self?'Remove your profile photo?':'Remove the profile photo of '+esc(u?u.name:uid)+'?',body:'Your initials show instead. You can upload a new photo any time.',ok:'Remove photo',danger:true,onOk:()=>act('avatar.del',{userId:uid},{keepModal:true}).then(r=>{if(r)openProfile(uid);})});},'photo-view':d=>photoView(d.id),
   'photo-del':d=>{const i=IX.items[d.id];if(!i||!guard('item.edit','change item photos'))return;confirmBox({kicker:'REMOVE PHOTO',title:'Remove the photo of '+esc(i.name)+'?',body:'The picture is deleted from the Sheet. You can add a new one any time.',ok:'Remove photo',danger:true,onOk:()=>act('photo.del',{id:i.id})});},
   'open-item':d=>{if(!d.id||!IX.items[d.id])return toast('warn','Item','This item no longer exists.');S.drawer=d.id;renderDrawer();},'drawer-close':()=>closeDrawer(),'modal-close':()=>closeModal(),
   'open-loc':d=>{closeDrawer();S.locSel=d.id;go('locations');},

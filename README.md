@@ -4,7 +4,7 @@ Warehouse Management System for **RR Encabo Constructors Inc.**
 
 **Open the app:** https://genepoetdotcomdotph-spec.github.io/rreci-wms/
 
-Version 4.4 · December 2026
+Version 4.5 · December 2026
 
 ## How it is put together
 | Part | Where it lives | What it does |
@@ -53,6 +53,8 @@ The `.gs` files are kept here as a copy. They only run inside Google Apps Script
 6. Put that link in `API_URL` inside `index.html` in this repository.
 7. **Settings → Pages →** branch `main`, folder `/ (root)` → Save.
 8. Check: `<your /exec link>?ping=1` answers `{"ok":true,...}`; then sign in at the GitHub Pages link with PIN `1234` and change it.
+
+**Upgrading from 4.4 to 4.5:** paste the new `Code.gs`, then **Deploy → Manage deployments → edit → New version**. New in 4.5: every save waits 5 seconds with an **Undo** button; a warning when the same entry was made in the last 15 minutes, and a repeated send is never recorded twice; the Administrator can **Edit** a wrong ledger entry (stock follows, old values kept) and **Verify** entries; users can be tied to their **Sites** (Admin → Users → Sites); new report **Activity by Site**. The `EntryChecks` tab is created by itself the first time an entry is verified or edited. Until the new version is deployed, the page hides Edit, Verify and Sites.
 
 **Upgrading from 4.3 to 4.4:** paste the new `Code.gs`, then **Deploy → Manage deployments → edit → New version**. The `ItemPhotos` and `UserPhotos` tabs are created by themselves the first time someone adds a photo (or run menu **1. Set up this sheet** to create it now). Until the new version is deployed, the page simply hides the photo buttons.
 

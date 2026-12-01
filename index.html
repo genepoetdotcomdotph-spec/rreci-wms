@@ -20,6 +20,20 @@
 :root{--bg:#F2F4F2;--panel:#FFFFFF;--panel2:#F8FAF8;--line:#DCE3DE;--line2:#C2CCC5;--ink:#141A17;--ink2:#38443E;--mut:#5F6D66;
 --accent:#1E7B55;--accent-d:#17654A;--accent-ink:#14603F;--accent-bg:#DDF0E5;--ok:#1E7B55;--ok-bg:#DDF0E5;--low:#E0A100;--low-bg:#FFF3C8;--crit:#D3302B;--crit-bg:#FBE3E1;--rail:#0F3D2B;--mono:'Overpass Mono',ui-monospace,monospace;--hov:#F3F7F4;--th:#F5F8F6;--tint:#F4F7F5;--chipbg:#EEF2EF;--ro:#EFF3F0;--sub:#EEF2EF;--em:#E8EEEA;--track:#E6ECE8;--line-s:#E6ECE8;--track2:#E3E9E5;--line-s2:#DCE3DE;--line-m:#CFD8D2;--line-m2:#D6DED8;--line-h:#AEBAB2;--line-h2:#95A39A;--mut2:#7A8880;--mut3:#56645D;--ink3:#3F4B45;--ok-d:#145C3E;--low-d:#6E5200;--crit-d:#A6221E;--neg:#A9453B;--dmg-ink:#8E4A3F;--out-bg:#FBE3E1;--out-line:#EFB1AC;--out-ink:#A6221E;--loss-line:#E8B5AF;--loss-ink:#3B2A27;--crit-line:#EFB1AC;--crit-ink:#86191A;--warn-line:#EBCB6B;--warn-ink:#5E4600;--accent-l:#1E7B55;--accent-h:#196A49;--on-accent:#FFFFFF;--info-bg:#E3EDF9;--info-line:#B7CDEA;--info-ink:#1B4C86;--ret-bg:#E0F0F2;--ret-ink:#1C6470;--tr-ink:#3A5470;--adj-bg:#EEE9F6;--adj-ink:#54406F;--out2-bg:#E8E6DC;--out2-ink:#33383F;--rail-h:#14503A;--rail-on:#1A5D45;--rail-line:#1B4A37;--dark:#18221D;--dark-h:#26332C;--darker:#0F3D2B;--bar-i:#252B33;--rail-ink:#D3E5DA;--rail-ink2:#B9D2C4;--rail-mut:#8FB3A0;--rail-mut2:#9CC0AD;--rail-ink-h:#FFFFFF;--rail-ink-b:#FFFFFF;--kpi-ink:#141A17;--kpi-mut:#5F6D66;--toast-mut:#A8ADB3;--toast-ink:#E7E9EB;--tabon-em:#E3ECE6;--dark-ink:#F1F5F2;--kpi-bad:#D3302B;--topbar:rgba(242,244,242,.94);--topbar2:rgba(242,244,242,.55);;--must:#1F5FA8;--must-bg:#E3EDF9;--sg-ok:#1E7B55;--sg-low:#F2B705;--sg-crit:#D3302B;--sg-must:#1F5FA8;--sg-ink:#141A17;--series-in:#1E7B55;--series-out:#2B3832}
 *{box-sizing:border-box;margin:0;padding:0}
+/* v4.5: 5-second "Saving in…" card with Undo, owner-check and edited tags, per-site picker */
+#pend{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:9000;transform:translate(-50%,24px);opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s ease;
+  display:flex;align-items:center;gap:10px;width:min(480px,calc(100vw - 32px));padding:12px 12px 14px 16px;border-radius:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line2);box-shadow:0 14px 36px rgba(0,0,0,.24);overflow:hidden}
+#pend.on{transform:translate(-50%,0);opacity:1}
+#pend .pd-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}#pend .pd-txt b{font-size:14.5px}#pend .pd-txt span{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
+#pend .pd-ic{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,#E7A61A,#C9820A);color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18)}#pend .pd-ic svg{width:18px;height:18px}
+#pend .btn{flex:none}#pend .pd-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent);transform-origin:left;animation:pdbar linear forwards}
+@keyframes pdbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+#modal-root.held{display:none}
+@media (max-width:520px){#pend{flex-wrap:wrap}#pend .pd-txt{flex-basis:100%}#pend .btn{flex:1}}
+.vtag,.etag{display:inline-flex;align-items:center;gap:4px;font:600 11.5px/1 'Overpass',sans-serif;padding:4px 7px;border-radius:999px;margin-right:4px;white-space:nowrap}
+.vtag{background:var(--ok-bg);color:var(--ok-d)}.etag{background:var(--low-bg);color:var(--warn-ink);cursor:help}.vtag svg,.etag svg{width:13px;height:13px}
+.st-list{display:flex;flex-direction:column;gap:12px;margin-top:12px;max-height:52vh;overflow:auto}.st-grp{display:flex;flex-direction:column;gap:4px}.st-grp>b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.st-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.st-row:hover{background:var(--hov)}.st-row input{width:18px;height:18px;accent-color:var(--accent)}
 body{font:14px/1.5 'Overpass',sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 .lucide{width:16px;height:16px;stroke-width:1.8;flex:none}
 button{font-family:inherit}
@@ -751,7 +765,7 @@ cfgLoad();cfgApply();
 
 let D=null,TOKEN=null,IX={},LOGIN_USERS=[],lastActive=Date.now();
 const freshInv=()=>({q:'',cat:'all',sub:'all',disc:'all',stock:'all',status:'active',loc:'all',supplier:'all',sort:{k:'code',d:1}});
-const freshTxn=()=>({q:'',type:'all',proj:'all',loc:'all',by:'all',from:'',to:''});
+const freshTxn=()=>({q:'',type:'all',proj:'all',loc:'all',by:'all',chk:'all',from:'',to:''});
 const S={route:'dashboard',inv:freshInv(),invMode:(()=>{try{return localStorage.getItem('wms.invMode')==='breakdown'?'breakdown':'current';}catch(e){return 'current';}})(),txn:freshTxn(),loanTab:'active',loanQ:'',locSel:null,rep:{from:iso(-30),to:iso(0),project:'all'},aud:{q:''},adminTab:'users',drawer:null,doc:null,_confirm:null};
 
 /* ---------- server bridge ---------- */
@@ -772,8 +786,43 @@ function handleErr(e){let m=(e&&e.message||String(e)).replace(/^Error:\s*/,'');
   if(/SESSION_EXPIRED/.test(m))return logout('Your session expired. Please sign in again.');
   toast('err','Not saved',m);}
 let D_AT=0;
-function setData(d){D=d;D_AT=Date.now();setTimeout(avSync,0);IX={items:{},locs:{},projs:{}};d.items.forEach(i=>IX.items[i.id]=i);d.ref.locations.forEach(l=>IX.locs[l.id]=l);d.ref.projects.forEach(p=>IX.projs[p.id]=p);}
-function act(action,payload,{keepModal=false}={}){busy(true);
+function setData(d){D=d;D_AT=Date.now();if(d.me&&d.me.sites&&d.me.sites.length){d.allTxns=d.txns;d.txns=d.txns.filter(t=>d.me.sites.includes(t.loc));}   // v4.5: a site-bound user sees only their site’s activity everywhere
+  setTimeout(avSync,0);IX={items:{},locs:{},projs:{}};d.items.forEach(i=>IX.items[i.id]=i);d.ref.locations.forEach(l=>IX.locs[l.id]=l);d.ref.projects.forEach(p=>IX.projs[p.id]=p);}
+/* v4.5: submissions wait 5 seconds before they are sent. During that time nothing is saved and "Undo" brings the form back.
+   Each submission also carries a one-time key, so a double tap or a retry on a weak signal is never recorded twice. */
+const HOLD_ACTS=['stock.adjust','stock.transfer','loan.issue','loan.return','loan.extend','loan.reassign','item.save','txn.reverse','txn.edit','writeoff.decide'],HOLD_SECS=5;
+const nonce=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+function act(action,payload,opts={}){
+  if(HOLD_ACTS.includes(action)&&!opts.now){if(S.pend)return Promise.resolve(null);
+    const dup=opts.dupOk?null:dupOf(action,payload);
+    if(dup)return dupAsk(dup).then(ok=>ok?act(action,payload,Object.assign({},opts,{dupOk:true})):null);
+    return holdSend(action,payload,opts);}
+  return send(action,payload,opts);}
+function pendCard(html){pendClose();const el=document.createElement('div');el.id='pend';el.setAttribute('role','status');el.innerHTML=html;document.body.appendChild(el);icons();requestAnimationFrame(()=>el.classList.add('on'));return el;}
+function pendClose(){const el=$('#pend');if(!el)return;el.id='';el.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));el.classList.remove('on');el.style.pointerEvents='none';setTimeout(()=>el.remove(),260);}
+function pendWhat(a,p){const i=p&&p.itemId&&IX.items[p.itemId],q=p&&p.qty!=null&&p.qty!==''?fmtQ(+p.qty)+' '+(i?i.uom:''):'';
+  const L={'stock.adjust':p&&p.dir==='out'?'Deduct':'Add','stock.transfer':'Transfer','loan.issue':'Issue','loan.return':'Return','loan.extend':'Extend due date','loan.reassign':'Change borrower','item.save':p&&p.id?'Update item':'Add item','txn.reverse':'Reverse '+(p&&p.txnId||''),'txn.edit':'Correct '+(p&&p.txnId||''),'writeoff.decide':p&&p.decision==='approve'?'Approve write-off':'Reject write-off'}[a]||'Save';
+  const where=p&&(p.from&&p.to?p.from+' → '+p.to:p.locId||'');
+  return [L,q,i?i.code+' '+i.name:(p&&p.name)||'',where?'· '+where:''].filter(Boolean).join(' ');}
+function holdSend(action,payload,opts){payload=Object.assign({},payload,{_nonce:nonce()});
+  return new Promise(res=>{const mr=$('#modal-root');mr.classList.add('held');S.pend=true;let n=HOLD_SECS,over=false;
+    const card=pendCard(`<div class="pd-txt"><b>Saving in <span id="pd-n">${n}</span> s</b><span>${esc(pendWhat(action,payload))}</span></div><button class="btn ghost sm" id="pd-undo"><i data-lucide="undo-2"></i>Undo</button><button class="btn primary sm" id="pd-now">Save now</button><i class="pd-bar" style="animation-duration:${HOLD_SECS}s"></i>`);
+    const fin=()=>{if(over)return false;over=true;clearInterval(tk);S.pend=false;pendClose();mr.classList.remove('held');return true;};
+    const go=()=>{if(fin())send(action,payload,opts).then(res);};
+    const cnt=card.querySelector('#pd-n'),tk=setInterval(()=>{n--;cnt.textContent=Math.max(n,0);if(n<=0)go();},1000);
+    S._undo=()=>{if(fin()){toast('ok','Cancelled','Nothing was saved. Change it and save again, or close the form.');res(null);}};
+    card.querySelector('#pd-undo').addEventListener('click',S._undo);card.querySelector('#pd-now').addEventListener('click',go);});}
+// A possible double entry: the same person recorded the same item, quantity and place in the last 15 minutes.
+function dupOf(a,p){if(!D||!D.txns||!p||!['stock.adjust','stock.transfer','loan.issue'].includes(a))return null;
+  const loc=p.locId||p.from,q=+p.qty,sg=a==='stock.adjust'&&p.dir!=='out'?1:-1,now=Date.now();
+  return D.txns.filter(t=>t.by===D.me.name&&t.itemId===p.itemId&&t.loc===loc&&Math.abs(t.delta)===q&&Math.sign(t.delta)===sg&&!t.reverses&&now-t.ts<15*60000).sort((x,y)=>y.ts-x.ts)[0]||null;}
+function dupAsk(t){return new Promise(res=>{const i=itemOf(t.itemId),m=Math.max(1,Math.round((Date.now()-t.ts)/60000));
+  const mr=$('#modal-root');mr.classList.add('held');S.pend=true;
+  const card=pendCard(`<span class="pd-ic"><i data-lucide="copy-check"></i></span><div class="pd-txt"><b>Possible double entry</b><span>You recorded the same thing ${m} min ago: ${esc(t.id)} · ${sgn(t.delta)} ${esc(i.uom)} ${esc(i.code)} at ${esc(t.loc)}. Record it again?</span></div><button class="btn ghost sm" id="pd-undo">No, go back</button><button class="btn primary sm" id="pd-now">Yes, again</button>`);
+  const fin=v=>{S.pend=false;pendClose();mr.classList.remove('held');res(v);};
+  let over=false;const once=v=>{if(!over){over=true;fin(v);}};
+  S._undo=()=>once(false);card.querySelector('#pd-undo').addEventListener('click',S._undo);card.querySelector('#pd-now').addEventListener('click',()=>once(true));});}
+function send(action,payload,{keepModal=false}={}){busy(true);if(!payload||!payload._nonce)payload=Object.assign({},payload,{_nonce:nonce()});
   return call('api_do',TOKEN,action,payload).then(r=>{busy(false);setData(r.data);if(!keepModal)closeModal();render();
     if(r.msg)toast('ok','Saved',r.msg);(r.warnings||[]).forEach(w=>toast('warn','Caution',w));return r;})
   .catch(e=>{busy(false);handleErr(e);return null;});}
@@ -1200,15 +1249,17 @@ function mountLocations(){const slot=$('#loc-map-slot');if(!slot)return;
    LEDGER
    ===================================================================== */
 function txnFiltered(){const f=S.txn,t0=f.from?new Date(f.from+'T00:00:00').getTime():0,t1=f.to?new Date(f.to+'T23:59:59').getTime():Infinity,q=f.q.toLowerCase();
-  return D.txns.filter(t=>t.ts>=t0&&t.ts<=t1&&(f.type==='all'||t.type===f.type)&&(f.proj==='all'||t.project===f.proj)&&(f.loc==='all'||t.loc===f.loc)&&(!f.by||f.by==='all'||t.by===f.by)
+  const ck=f.chk||'all';
+  return D.txns.filter(t=>t.ts>=t0&&t.ts<=t1&&mineLoc(t.loc)&&(ck==='all'||(ck==='todo'?!t.ver:ck==='ok'?!!t.ver:!!t.ed))&&(f.type==='all'||t.type===f.type)&&(f.proj==='all'||t.project===f.proj)&&(f.loc==='all'||t.loc===f.loc)&&(!f.by||f.by==='all'||t.by===f.by)
     &&(!q||(itemOf(t.itemId).code+' '+itemOf(t.itemId).name+' '+t.by+' '+t.ref+' '+t.reason+' '+t.party).toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts);}
 function VIEW_transactions(){const f=S.txn,cn={};D.txns.forEach(t=>cn[t.type]=(cn[t.type]||0)+1);
   const chip=(v,l)=>`<button class="chip ${v==='all'?'t-in':'t-'+v} ${f.type===v?'on':''}" data-act="ledger-type" data-v="${v}" style="">${l}${cn[v]?` · ${cn[v]}`:''}</button>`;
-  return head('LEDGER · ALL STOCK MOVEMENTS','Movement Ledger','Double-entry: every row changes one location’s balance. Click an item, location, project or reference to follow it.',
-    btn('ledger-print','file-down','Download PDF')+btn('ledger-export','download','CSV')+((D.approvals||[]).length?btn('approvals','clipboard-check','Write-off approvals'+((D.approvals||[]).filter(a=>a.status==='pending').length?' ('+(D.approvals||[]).filter(a=>a.status==='pending').length+')':'')):'')
+  return head(MYS().length?'LEDGER · YOUR SITE'+(MYS().length>1?'S':'')+' ONLY: '+esc(MYS().join(', ')):'LEDGER · ALL STOCK MOVEMENTS','Movement Ledger','Double-entry: every row changes one location’s balance. Click an item, location, project or reference to follow it.',
+    (V45()&&can('txn.verify')?btn('txn-verify-all','badge-check','Verify all shown'):'')+btn('ledger-print','file-down','Download PDF')+btn('ledger-export','download','CSV')+((D.approvals||[]).length?btn('approvals','clipboard-check','Write-off approvals'+((D.approvals||[]).filter(a=>a.status==='pending').length?' ('+(D.approvals||[]).filter(a=>a.status==='pending').length+')':'')):'')
     +(!can('stock.adjust')&&can('stock.useSite')?btn('site-use','hard-hat','Record materials used','primary'):'')+(can('stock.adjust')?btn('open-adjust','diff','Add / Deduct Stock','primary'):''))
   +`<div class="chips-row">${chip('all','All')}${Object.keys(TYPES).map(k=>chip(k,TYPES[k])).join('')}</div>
   <div class="filterbar panel"><div class="f-search f-search-sm"><i data-lucide="search"></i><input id="txn-q" placeholder="Search item, party, ref…" value="${esc(f.q)}"></div>
+  ${V45()?'':'<!--'}<select class="inp" id="txn-chk" aria-label="Checked by the owner"><option value="all" ${f.chk==='all'||!f.chk?'selected':''}>All entries</option><option value="todo" ${f.chk==='todo'?'selected':''}>Not yet verified</option><option value="ok" ${f.chk==='ok'?'selected':''}>Verified</option><option value="ed" ${f.chk==='ed'?'selected':''}>Edited</option></select>${V45()?'':'-->'}
   <select class="inp" id="txn-by" aria-label="Recorded by"><option value="all">All People</option>${[...new Set(D.txns.map(t=>t.by).filter(Boolean))].sort().map(b=>`<option ${f.by===b?'selected':''}>${esc(b)}</option>`).join('')}</select>
   <select class="inp" id="txn-proj"><option value="all">All Projects</option>${D.ref.projects.map(p=>`<option value="${p.id}" ${f.proj===p.id?'selected':''}>${p.id} · ${esc(p.name)}</option>`).join('')}</select>
   <select class="inp" id="txn-loc"><option value="all">All Locations</option>${D.ref.locations.map(l=>`<option value="${l.id}" ${f.loc===l.id?'selected':''}>${l.id}${l.closed?' (closed)':''}</option>`).join('')}</select>
@@ -1218,14 +1269,14 @@ function renderTxnBody(){const list=txnFiltered(),sum={in:0,out:0};list.forEach(
   $('#txn-stats').innerHTML=`<b>${list.length}</b> entries · in <b class="pos">+${fmtQ(sum.in)}</b> · out <b class="neg">−${fmtQ(sum.out)}</b>${list.length>400?' · showing newest 400 (print/CSV include all)':''}`;
   const revBy={};D.txns.forEach(t=>{if(t.reverses)revBy[t.reverses]=t.id;});
   $('#txn-wrap').innerHTML=tbl(['Date / Time','Type','Item','Δ Qty','Location','Project','Party','Reference','By','Reason',''],list.slice(0,400).map(t=>{const i=itemOf(t.itemId);
-    const rv=revBy[t.id],canRev=can('txn.reverse')&&!t.reverses&&!rv&&['in','out','transfer'].includes(t.type);
+    const rv=revBy[t.id],canRev=can('txn.reverse')&&!t.reverses&&!rv&&['in','out','transfer'].includes(t.type),canEd=V45()&&can('txn.edit')&&!t.reverses&&!rv&&['in','out','transfer'].includes(t.type);
     return `<tr class="${rv||t.reverses?'rev-row':''}"><td class="ts-cell"><span class="mono">${fd(t.ts)}</span><em>${ft(t.ts)}</em></td><td>${typeChip(t.type)}</td><td>${itemLink({...i,id:t.itemId})}</td>
     <td class="mono num"><b class="${t.delta>0?'pos':t.delta<0?'neg':''}">${sgn(t.delta)}</b> <span class="uom">${esc(i.uom)}</span></td><td>${locChip(t.loc)}</td>
     <td>${t.project?`<span class="tag" data-act="ledger-proj" data-id="${esc(t.project)}">${esc(t.project)}</span>`:'—'}</td><td style="max-width:170px">${esc(t.party||'—')}</td>
     <td class="mono">${/^LN-/.test(t.ref)?`<span class="tag" data-act="open-loan" data-id="${esc(t.ref)}">${esc(t.ref)}</span>`:esc(t.ref||'—')}</td><td>${esc(t.by)}</td><td style="max-width:240px;font-size:12.5px;color:var(--ink2)">${esc(t.reason||'—')}</td>
-    <td class="row-actions">${rv?`<span class="rev-tag" title="Cancelled by ${esc(rv)}">Reversed · ${esc(rv)}</span>`:t.reverses?`<span class="rev-tag">Cancels ${esc(t.reverses)}</span>`:canRev?`<button class="btn ghost sm" data-act="txn-reverse" data-id="${esc(t.id)}"><i data-lucide="undo-2"></i>Reverse</button>`:''}</td></tr>`;}).join('')||'<tr><td colspan="11"><div class="empty-note">No entries match.</div></td></tr>',[3],'');icons();}
+    <td class="row-actions">${chkTags(t)}${rv?`<span class="rev-tag" title="Cancelled by ${esc(rv)}">Reversed · ${esc(rv)}</span>`:t.reverses?`<span class="rev-tag">Cancels ${esc(t.reverses)}</span>`:canRev?`<button class="btn ghost sm" data-act="txn-reverse" data-id="${esc(t.id)}"><i data-lucide="undo-2"></i>Reverse</button>`:''}${canEd?`<button class="btn ghost sm" data-act="txn-edit" data-id="${esc(t.id)}"><i data-lucide="pencil"></i>Edit</button>`:''}${V45()&&can('txn.verify')?`<button class="btn ${t.ver?'ghost':'dark'} sm" data-act="txn-verify" data-id="${esc(t.id)}" data-undo="${t.ver?1:''}" title="${t.ver?'Take the check back':'Mark as checked by the owner'}"><i data-lucide="${t.ver?'x':'badge-check'}"></i>${t.ver?'Unverify':'Verify'}</button>`:''}</td></tr>`;}).join('')||'<tr><td colspan="11"><div class="empty-note">No entries match.</div></td></tr>',[3],'');icons();}
 function mountTxn(){const f=S.txn;$('#txn-q').addEventListener('input',debounce(e=>{f.q=e.target.value;renderTxnBody();},150));
-  [['txn-by','by'],['txn-proj','proj'],['txn-loc','loc'],['txn-from','from'],['txn-to','to']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{f[k]=e.target.value;renderTxnBody();}));renderTxnBody();}
+  [...(V45()?[['txn-chk','chk']]:[]),['txn-by','by'],['txn-proj','proj'],['txn-loc','loc'],['txn-from','from'],['txn-to','to']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{f[k]=e.target.value;renderTxnBody();}));renderTxnBody();}
 
 /* =====================================================================
    ISSUANCE
@@ -1249,7 +1300,7 @@ function mountLoans(){$('#loan-q').addEventListener('input',debounce(e=>{S.loanQ
 /* =====================================================================
    REPORTS + PRINT DOCUMENTS
    ===================================================================== */
-const REPORTS=[['summary','Inventory Summary','Counts and valuation by category and subcategory.'],['locations','Stock by Location','Balances for every location — use as a count sheet.'],['movement','Stock Movement','Every ledger entry in the period.',1],['borrowed','Borrowed Equipment','Outstanding issuance with due status.'],['returned','Returned Equipment','Returns completed in the period, with condition.',1],['damaged','Damaged & Lost','Write-offs in the period with value estimate.',1],['prices','Price Changes','Every price change in the period: old → new, % change, reason, who.',1],['consumption','Material Consumption','Quantities consumed in the period.',1],['project','Project Inventory','Stock held at each project’s sites plus outstanding issuance.',0,1],['lowstock','Low Stock','Items at or below reorder level, with shortfall.'],['valuation','Inventory Valuation','Line valuation at current balances.']];
+const REPORTS=[['summary','Inventory Summary','Counts and valuation by category and subcategory.'],['locations','Stock by Location','Balances for every location — use as a count sheet.'],['movement','Stock Movement','Every ledger entry in the period.',1],['siteact','Activity by Site','Every movement in the period, grouped per site, with who recorded it and whether it was verified.',1],['borrowed','Borrowed Equipment','Outstanding issuance with due status.'],['returned','Returned Equipment','Returns completed in the period, with condition.',1],['damaged','Damaged & Lost','Write-offs in the period with value estimate.',1],['prices','Price Changes','Every price change in the period: old → new, % change, reason, who.',1],['consumption','Material Consumption','Quantities consumed in the period.',1],['project','Project Inventory','Stock held at each project’s sites plus outstanding issuance.',0,1],['lowstock','Low Stock','Items at or below reorder level, with shortfall.'],['valuation','Inventory Valuation','Line valuation at current balances.']];
 function VIEW_reports(){const rg=S.rep;return head('REPORTING &amp; ANALYTICS','Reports','Generate, print or export. Every run is written to the audit trail by the server on export; printing is local.')
   +`<div class="r-meta-row panel"><span class="mut" style="font:600 12px 'Overpass',system-ui,sans-serif;letter-spacing:.14em;color:var(--mut)">PERIOD &amp; SCOPE</span><input class="inp" id="rep-from" type="date" value="${rg.from}"><span>→</span><input class="inp" id="rep-to" type="date" value="${rg.to}">
   <select class="inp" id="rep-proj"><option value="all">All Projects</option>${D.ref.projects.map(p=>`<option value="${p.id}" ${rg.project===p.id?'selected':''}>${p.id} · ${esc(p.name)}</option>`).join('')}</select></div>
@@ -1261,6 +1312,10 @@ function buildReport(id){const t0=S.rep.from?new Date(S.rep.from+'T00:00:00').ge
     rows.push(['TOTAL','',a.length,a.reduce((x,i)=>x+i.total,0),Math.round(a.reduce((x,i)=>x+i.total*i.cost,0))]);d={title:'Inventory Summary',period:now,summary:[['ACTIVE ITEMS',a.length],['ARCHIVED',D.items.length-a.length],['UNITS',fmtQ(a.reduce((x,i)=>x+i.total,0))],['VALUE',fmtC(a.reduce((x,i)=>x+i.total*i.cost,0))]],sections:[sec(['Category','Subcategory','Items','Units','Value'],rows,[2,3,4])]};}
   else if(id==='locations'){const secs=D.ref.locations.map(l=>{const s=locStats(l.id);return sec(['Item','UOM','On hand','Value'],s.its.map(i=>[i.code+' — '+i.name,i.uom,i.byLoc[l.id],Math.round(i.byLoc[l.id]*i.cost)]),[2,3],l.id+' · '+l.name);});
     d={title:'Stock by Location',period:now,summary:[['LOCATIONS',D.ref.locations.length],['UNITS',fmtQ(a.reduce((x,i)=>x+i.total,0))]],sections:secs};}
+  else if(id==='siteact'){const L=D.txns.filter(t=>t.ts>=t0&&t.ts<=t1&&mineLoc(t.loc)),locs=D.ref.locations.filter(l=>L.some(t=>t.loc===l.id));
+    d={title:'Activity by Site',period:per,summary:[['SITES',locs.length],['ENTRIES',L.length],['VERIFIED',L.filter(t=>t.ver).length],['EDITED',L.filter(t=>t.ed).length]],
+      sections:locs.map(l=>{const E=L.filter(t=>t.loc===l.id).sort((x,y)=>y.ts-x.ts);return sec(['Date','Type','Item','Δ Qty','Party','Ref','By','Verified'],E.map(t=>{const i=itemOf(t.itemId);
+        return[fd(t.ts)+' '+ft(t.ts),TYPES[t.type]||t.type,i.code+' — '+i.name,t.delta,t.party||'—',t.ref||'—',t.by,t.ver?'Yes · '+t.ver.by:(t.ed?'Edited':'Not yet')];}),[3],l.id+' · '+l.name+' — '+E.length+' entr'+(E.length>1?'ies':'y'));})};}
   else if(id==='movement'){const L=D.txns.filter(t=>t.ts>=t0&&t.ts<=t1).sort((x,y)=>y.ts-x.ts);let si=0,so=0;L.forEach(t=>{if(t.type==='in')si+=t.delta;if(t.type==='out')so-=t.delta;});
     d={title:'Stock Movement',period:per,summary:[['ENTRIES',L.length],['IN','+'+fmtQ(si)],['OUT','−'+fmtQ(so)]],sections:[sec(['Date','Type','Item','Δ Qty','Location','Project','Party','Ref','By'],L.map(t=>{const i=itemOf(t.itemId);return[fd(t.ts),TYPES[t.type],i.code+' — '+i.name,t.delta,t.loc,t.project||'—',t.party||'—',t.ref||'—',t.by];}),[3])]};}
   else if(id==='borrowed'){const L=D.loans.filter(l=>!l.ret);d={title:'Borrowed Equipment',period:now,summary:[['OPEN ISSUANCES',L.length],['OVERDUE',L.filter(l=>loanStat(l)==='overdue').length],['UNITS OUT NOW',fmtQ(L.reduce((x,l)=>x+l.open,0))]],
@@ -1314,7 +1369,7 @@ function printItemCard(i){printDoc(docOf('Item Card — '+i.code,'ITEM-'+i.code,
   {h:'Balances by location',cols:['Location','Name','Qty'],num:[2],rows:Object.keys(i.byLoc).filter(k=>i.byLoc[k]>0).map(k=>[k,locName(k),i.byLoc[k]])}]));}
 function printLoan(L){const i=itemOf(L.itemId);printDoc(docOf('Equipment Issuance Slip',L.id,'Issued '+fdt(L.issued),[['ITEM',i.code],['QTY',L.qty+' '+i.uom],['DUE',fd(L.due)],['STATUS',L.ret?'Returned ('+L.cond+')':loanStat(L)==='overdue'?'OVERDUE':'Active']],
   [{cols:['Field','Value'],num:[],rows:[['Item',i.code+' — '+i.name],['Quantity',L.qty+' '+i.uom],['Issued from',locName(L.loc)],['Borrower',L.borrower+' ('+(L.btype==='site'?'project site':'employee')+')'],['Project',L.project?L.project+' · '+projName(L.project):'—'],['Issued by',L.by],['Due back',fd(L.due)],['Remarks',L.remarks||'—']]}],['Issued by (signature / date)','Received by (signature / date)']));}
-function printTransferRef(ref){const rows=D.txns.filter(t=>t.ref===ref&&t.type==='transfer');if(rows.length<2)return toast('warn','Slip','Transfer rows not found.');const o=rows.find(t=>t.delta<0),n=rows.find(t=>t.delta>0),i=itemOf(o.itemId);
+function printTransferRef(ref){const rows=(D.allTxns||D.txns).filter(t=>t.ref===ref&&t.type==='transfer');if(rows.length<2)return toast('warn','Slip','Transfer rows not found.');const o=rows.find(t=>t.delta<0),n=rows.find(t=>t.delta>0),i=itemOf(o.itemId);
   printDoc(docOf('Stock Transfer Slip',ref,fdt(o.ts),[['ITEM',i.code],['QTY',n.delta+' '+i.uom],['FROM',o.loc],['TO',n.loc]],[{cols:['Field','Value'],num:[],rows:[['Item',i.code+' — '+i.name],['Quantity',n.delta+' '+i.uom],['From',o.loc+' · '+locName(o.loc)],['To',n.loc+' · '+locName(n.loc)],['Reason',o.reason],['Recorded by',o.by]]}],['Released by (signature / date)','Received by (signature / date)']));}
 function printCountSheet(id){const l=IX.locs[id],s=locStats(id);printDoc(docOf('Stock Count Sheet — '+l.id,'COUNT-'+l.id,l.name,[['LINE ITEMS',s.its.length],['SYSTEM UNITS',fmtQ(s.units)]],[{cols:['Item','UOM','System qty','Counted qty','Variance','Remarks'],num:[2],rows:s.its.map(i=>[i.code+' — '+i.name,i.uom,i.byLoc[id],'________','________','______________'])}],['Counted by (signature / date)','Verified by (signature / date)']));}
 function dashDoc(){const a=active(),crit=a.filter(i=>['crit','out'].includes(stockStat(i))),odv=D.loans.filter(l=>loanStat(l)==='overdue');
@@ -1360,7 +1415,7 @@ function openBlankForm(){if(!guard('data.seed','empty the inventory'))return;
     onSubmit:v=>{if(String(v.confirm).trim().toUpperCase()!=='EMPTY'){toast('err','Not confirmed','Type EMPTY to confirm.');return null;}return act('data.blank',{lists:v.lists,confirm:'EMPTY'});}});}
 function VIEW_admin(){const t=(S.adminTab==='users'&&!D.users)?'ref':S.adminTab,tab=(v,l,n)=>`<button class="tab ${t===v?'on':''}" data-act="admin-tab" data-v="${v}">${l}${n!=null?`<em>${n}</em>`:''}</button>`;
   const err=(D.integrity||[]).length;let body='';
-  if(t==='users'&&D.users)body=panel('Users &amp; PINs','',tbl(['ID','Name','Role','Status','PIN','Last sign-in',''],D.users.map(u=>`<tr><td class="mono">${u.id}</td><td><span class="u-name">${avHTML(u.id,u.name,'avatar av-sm')}<b>${esc(u.name)}</b></span></td><td>${esc(u.role)}</td><td>${u.active?'<span class="chip ok">Active</span>':'<span class="chip crit">Disabled</span>'}</td><td>${u.pinDefault?'<span class="chip low">Must change</span>':'<span class="chip ok">Personal</span>'}</td><td class="mono">${fdt(u.lastLogin)}</td><td class="row-actions">${avOK()?`<button class="btn ghost sm" data-act="profile" data-uid="${u.id}" title="Profile photo"><i data-lucide="camera"></i>Photo</button>`:''}<button class="btn ghost sm" data-act="user-edit" data-id="${u.id}">Edit / reset PIN</button></td></tr>`).join(''),[],''),'',btn('user-edit','plus','Add user','primary','data-id=""'));
+  if(t==='users'&&D.users)body=panel('Users &amp; PINs','',tbl(['ID','Name','Role','Sites','Status','PIN','Last sign-in',''],D.users.map(u=>`<tr><td class="mono">${u.id}</td><td><span class="u-name">${avHTML(u.id,u.name,'avatar av-sm')}<b>${esc(u.name)}</b></span></td><td>${esc(u.role)}</td><td>${!V45()?'<span class="mut">—</span>':u.role==='Administrator'?'<span class="mut">All</span>':(u.sites||[]).length?(u.sites||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join(' '):'<span class="mut">All</span>'}</td><td>${u.active?'<span class="chip ok">Active</span>':'<span class="chip crit">Disabled</span>'}</td><td>${u.pinDefault?'<span class="chip low">Must change</span>':'<span class="chip ok">Personal</span>'}</td><td class="mono">${fdt(u.lastLogin)}</td><td class="row-actions">${avOK()?`<button class="btn ghost sm" data-act="profile" data-uid="${u.id}" title="Profile photo"><i data-lucide="camera"></i>Photo</button>`:''}${V45()?`<button class="btn ghost sm" data-act="user-sites" data-id="${u.id}" title="Which sites this user records for"><i data-lucide="map-pin"></i>Sites</button>`:''}<button class="btn ghost sm" data-act="user-edit" data-id="${u.id}">Edit / reset PIN</button></td></tr>`).join(''),[],''),'',btn('user-edit','plus','Add user','primary','data-id=""'));
   else if(t==='ref')body=codeLettersHTML()+`<div class="grid">${[['supplier','Suppliers',D.ref.suppliers.map(x=>x.name)],['discipline','Disciplines',D.ref.disciplines.map(x=>x.name)],['project','Projects',D.ref.projects.map(x=>x.id+' · '+x.name)],['location','Locations',D.ref.locations.map(x=>x.id+' · '+x.name)]].map(([k,l,rows])=>`<div class="c6">${panel(l,rows.length+' RECORDS',`<div class="panel-body" style="max-height:240px;overflow:auto">${rows.map(r=>`<div class="mini-row">${esc(r)}</div>`).join('')}</div>`,'',`<button class="link" data-act="ref-add" data-t="${k}"><i data-lucide="plus"></i>Add</button>`)}</div>`).join('')}</div>`
     +panel('Units of measure',(D.ref.units||[]).filter(u=>u.dec).length+' TAKE DECIMALS',`<div class="panel-body">${(D.ref.units||[]).map(u=>`<div class="unit-row"><b>${esc(u.uom)}</b><span class="grow" style="flex:1">${u.dec?'Decimals allowed (up to 2)':'Whole numbers only'}</span>${can('ref.manage')?`<button class="btn ghost sm" data-act="unit-dec" data-id="${esc(u.uom)}" data-v="${u.dec?'':'1'}">${u.dec?'Make whole only':'Allow decimals'}</button>`:''}</div>`).join('')}</div>`);
   else if(t==='integrity')body=panel('Data Integrity Check',err+' FINDINGS',`<div class="panel-body">${(D.integrity||[]).map(x=>`<div class="banner ${x.level==='error'?'crit':'warn'}" style="margin-bottom:6px"><span class="grow">${esc(x.msg)}</span><span class="mono">${esc(x.ref)}</span></div>`).join('')||'<div class="banner info">'+SIGN.ok+'No problems found. Ledger and balances agree.</div>'}</div>`,'',`<button class="link" data-act="recheck"><i data-lucide="refresh-cw"></i>Re-check</button>`);
@@ -1488,7 +1543,7 @@ function openForm(o){openModal(`<div class="m-head"><div><div class="m-kicker">$
   const upd=()=>{if(!o.onInput)return;const w=o.onInput(vals())||[];$('#mf-warn').innerHTML=w.map(t=>`<div class="caution ${/^!/.test(t)?'crit':''}">${/^!/.test(t)?SIGN.crit:SIGN.low}${esc(t.replace(/^!/,''))}</div>`).join('');};
   const hint=(id,t)=>{const h=$('#hint-'+id);if(h)h.textContent=t;};
   o.fields.forEach(x=>{const el=$('#mf-'+x.id);if(!el)return;['input','change'].forEach(ev=>el.addEventListener(ev,()=>{if(o.onChange&&ev==='change')o.onChange(x.id,vals(),hint);upd();}));});
-  const submit=e=>{if(e)e.preventDefault();const v=vals();for(const x of o.fields){if(x.req&&String(v[x.id]).trim()===''){toast('err','Required',x.label.replace(/<[^>]+>/g,'')+' is required.');const el=$('#mf-'+x.id);el&&el.focus();return;}}
+  const submit=e=>{if(e)e.preventDefault();if($('#mf-ok').disabled||S.pend)return;const v=vals();for(const x of o.fields){if(x.req&&String(v[x.id]).trim()===''){toast('err','Required',x.label.replace(/<[^>]+>/g,'')+' is required.');const el=$('#mf-'+x.id);el&&el.focus();return;}}
     $('#mf-ok').disabled=true;Promise.resolve(o.onSubmit(v)).then(r=>{const b=$('#mf-ok');if(b&&r===null)b.disabled=false;});};
   $('#mf').addEventListener('submit',submit);$('#mf-ok').addEventListener('click',submit);
   document.querySelectorAll('#mf .seg-b').forEach(b=>b.addEventListener('click',()=>segSet(b.dataset.seg,b.dataset.v,true)));
@@ -1519,7 +1574,10 @@ const cbxMark=(text,q)=>{const n=cbxNorm(text);if(n.length!==text.length)return 
   let h='',m=false;for(let k=0;k<text.length;k++){if(on[k]!==m){h+=on[k]?'<mark>':'</mark>';m=on[k];}h+=esc(text[k]);}return h+(m?'</mark>':'');};
 const opt=(v,l)=>({v,l});
 const itemOpts=(filter=()=>true)=>D.items.filter(i=>i.status==='active'&&filter(i)).map(i=>opt(i.id,`${i.code} — ${i.name} (${fmtQ(i.total)} ${i.uom})`));
-const locOpts=(i,onlyStock)=>D.ref.locations.filter(l=>!l.closed&&(!onlyStock||(i&&(i.byLoc[l.id]||0)>0))).map(l=>opt(l.id,`${l.id} · ${l.name}${i?' — '+fmtQ(i.byLoc[l.id]||0)+' '+i.uom:''}`));
+// v4.5: a user tied to site(s) only sees those places in forms (a transfer can still go anywhere)
+const V45=()=>!!(D&&D.me&&Array.isArray(D.me.sites));   // the 4.5 back end sends me.sites; until it is deployed, Edit / Verify / Sites stay hidden
+const MYS=()=>(D&&D.me&&D.me.sites)||[],mineLoc=id=>!MYS().length||MYS().includes(id);
+const locOpts=(i,onlyStock,any)=>D.ref.locations.filter(l=>!l.closed&&(any||mineLoc(l.id))&&(!onlyStock||(i&&(i.byLoc[l.id]||0)>0))).map(l=>opt(l.id,`${l.id} · ${l.name}${i?' — '+fmtQ(i.byLoc[l.id]||0)+' '+i.uom:''}`));
 function setSelect(id,opts,sel){const el=$('#mf-'+id);if(!el)return;el.innerHTML=opts.map(o=>`<option value="${esc(o.v)}" ${String(o.v)===String(sel)?'selected':''}>${esc(o.l)}</option>`).join('');const b=el.closest('.cbx');if(b&&b._sync)b._sync();}
 // v3.4: measured units (m³, kg…) take up to 2 decimals; counted units stay whole
 const uDec=u=>{const x=((D&&D.ref.units)||[]).find(z=>z.uom===u);return x?!!x.dec:['m','m²','m³','kg','tons','L'].includes(u);};
@@ -1531,7 +1589,7 @@ function qtyMsg(i,v,label){if(v===''||v==null||!i)return null;const n=Number(v);
   if(!uDec(i.uom)&&Math.floor(n)!==n)return `!${label||'Quantity'} must be a whole number for ${i.uom}. Only measured units (m³, m, kg, L, tons) take decimals.`;
   if(uDec(i.uom)&&Math.abs(n*100-Math.round(n*100))>1e-6)return `!${label||'Quantity'}: use at most 2 decimals.`;return null;}
 const showF=(id,on)=>{const el=$('#mf-'+id);if(el)el.closest('.field').hidden=!on;};
-const openLocsOf=type=>D.ref.locations.filter(l=>!l.closed&&(!type||l.type===type));
+const openLocsOf=(type,any)=>D.ref.locations.filter(l=>!l.closed&&(any||mineLoc(l.id))&&(!type||l.type===type));
 function minMsg(i,after){if(after<=i.min)return `!After this, ${i.code} total is ${after} ${i.uom} — at or below its minimum (${i.min}).`;if(after<=i.reorder)return `After this, ${i.code} total is ${after} ${i.uom} — below reorder level (${i.reorder}).`;return null;}
 
 // v3.8: reasons that only make sense one way. Any other reason in the list shows for both.
@@ -1600,13 +1658,13 @@ function openAdjustForm(itemId,locId,dir0,pre){pre=pre||{};
 // v3.8: the save button turns red for a deduction, matching the switch
 function okTone(d){const b=$('#mf-ok');if(!b)return;b.classList.toggle('danger',d==='out');b.classList.toggle('primary',d!=='out');}
 function openTransferForm(itemId,fromLoc){if(!guard('item.transfer','transfer stock'))return;const fixed=itemId&&IX.items[itemId];let cur=fixed?IX.items[itemId]:D.items.find(i=>i.status==='active'&&i.total>0);
-  const homeLoc=i=>fromLoc&&(i.byLoc[fromLoc]||0)>0?fromLoc:(i?Object.keys(i.byLoc).sort((a,b)=>i.byLoc[b]-i.byLoc[a])[0]:'WH-01');
+  const homeLoc=i=>fromLoc&&(i.byLoc[fromLoc]||0)>0&&mineLoc(fromLoc)?fromLoc:(i?Object.keys(i.byLoc).filter(mineLoc).sort((a,b)=>i.byLoc[b]-i.byLoc[a])[0]||'':'');
   openForm({kicker:'STOCK RELOCATION',title:'Transfer Stock',ok:'Execute Transfer',fields:[
     fixed?{id:'item',label:'Item',type:'select',opts:[opt(cur.id,cur.code+' — '+cur.name)],value:cur.id,wide:true}:{id:'item',label:'Item',type:'select',search:true,opts:itemOpts(i=>i.total>0),value:cur&&cur.id,wide:true,req:true},
-    {id:'from',label:'From',type:'select',opts:locOpts(cur,true),value:homeLoc(cur),req:true},{id:'to',label:'To',type:'select',opts:[opt('','Select destination…')].concat(locOpts(null).filter(o=>o.v!==homeLoc(cur))),value:'',req:true},
+    {id:'from',label:'From',type:'select',opts:locOpts(cur,true),value:homeLoc(cur),req:true},{id:'to',label:'To',type:'select',opts:[opt('','Select destination…')].concat(locOpts(null,false,true).filter(o=>o.v!==homeLoc(cur))),value:'',req:true},
     {id:'qty',label:'Quantity',type:'number',attrs:qAttrs(cur?cur.uom:'pcs',true),req:true},{id:'note',label:'Reason / remarks'}],
     onChange:(id,v)=>{if(id==='item'){cur=IX.items[v.item];setSelect('from',locOpts(cur,true),homeLoc(cur));setQ(['qty'],cur.uom,true);v.from=homeLoc(cur);}
-      if(id==='item'||id==='from'){setSelect('to',[opt('','Select destination…')].concat(locOpts(null).filter(o=>o.v!==v.from)),v.to===v.from?'':v.to);}},
+      if(id==='item'||id==='from'){setSelect('to',[opt('','Select destination…')].concat(locOpts(null,false,true).filter(o=>o.v!==v.from)),v.to===v.from?'':v.to);}},
     onInput:v=>{const i=IX.items[v.item];if(!i)return[];const w=[],q=pq(v.qty),have=i.byLoc[v.from]||0;$('#hint-qty').textContent=`${fmtQ(have)} ${i.uom} available at ${v.from}`;const qm=qtyMsg(i,v.qty);if(qm)w.push(qm);
       if(v.to&&v.to===v.from)w.push('!Source and destination are the same.');if(q>have)w.push(`!Only ${have} ${i.uom} at ${v.from}.`);else if(q>0&&q===have)w.push(`${locName(v.from)} will have none of ${i.code} left.`);
       if(q>0&&q<=have&&i.status==='active'&&['crit','out'].includes(stockStat(i)))w.push('This item is already at/below minimum overall — moving it may leave the source short.');return w;},
@@ -1615,11 +1673,11 @@ function offerPrint(title,body,fn){S._confirm=fn;openModal(`<div class="m-head">
 function openIssueForm(itemId){if(!guard('loan.issue','issue items'))return;const fixed=itemId&&IX.items[itemId];let cur=fixed?IX.items[itemId]:D.items.find(i=>i.status==='active'&&i.total>0);
   openForm({kicker:'BORROWING & ACCOUNTABILITY',title:'Issue Item',ok:'Issue Item',fields:[
     fixed?{id:'item',label:'Item',type:'select',opts:[opt(cur.id,cur.code+' — '+cur.name)],value:cur.id,wide:true}:{id:'item',label:'Item',type:'select',search:true,opts:itemOpts(i=>i.total>0),value:cur&&cur.id,wide:true,req:true},
-    {id:'loc',label:'Issue from',type:'select',opts:locOpts(cur,true),value:cur&&Object.keys(cur.byLoc).sort((a,b)=>cur.byLoc[b]-cur.byLoc[a])[0],req:true},
+    {id:'loc',label:'Issue from',type:'select',opts:locOpts(cur,true),value:cur&&Object.keys(cur.byLoc).filter(mineLoc).sort((a,b)=>cur.byLoc[b]-cur.byLoc[a])[0],req:true},
     {id:'qty',label:'Quantity',type:'number',attrs:qAttrs(cur?cur.uom:'pcs',true),req:true},{id:'btype',label:'Issue to',type:'select',opts:[opt('site','Project site / crew'),opt('employee','Employee')]},
     {id:'who',label:'Borrower (name · position)',list:D.ref.borrowers,req:true},{id:'proj',label:'Project',type:'select',opts:[opt('','— none —'),...D.ref.projects.map(p=>opt(p.id,p.id+' · '+p.name))]},
     {id:'due',label:'Due date',type:'date',value:iso(CFG.due),attrs:`min="${iso(0)}"`,req:true},{id:'note',label:'Remarks / serial no.',wide:true}],
-    onChange:(id,v)=>{if(id==='item'){cur=IX.items[v.item];setSelect('loc',locOpts(cur,true),Object.keys(cur.byLoc).sort((a,b)=>cur.byLoc[b]-cur.byLoc[a])[0]);setQ(['qty'],cur.uom,true);}},
+    onChange:(id,v)=>{if(id==='item'){cur=IX.items[v.item];setSelect('loc',locOpts(cur,true),Object.keys(cur.byLoc).filter(mineLoc).sort((a,b)=>cur.byLoc[b]-cur.byLoc[a])[0]);setQ(['qty'],cur.uom,true);}},
     onInput:v=>{const i=IX.items[v.item];if(!i)return[];const w=[],q=pq(v.qty),have=i.byLoc[v.loc]||0;$('#hint-qty').textContent=`${fmtQ(have)} ${i.uom} at ${v.loc}`;const qm=qtyMsg(i,v.qty);if(qm)w.push(qm);
       if(q>have)w.push(`!Only ${have} ${i.uom} at ${v.loc}.`);else if(q>0){const m=minMsg(i,r2(i.total-q));m&&w.push(m);}
       if(i.cost>=100000)w.push('High-value equipment (₱'+fmtQ(i.cost)+') — record the serial number / condition in Remarks and get a signed slip.');
@@ -1783,6 +1841,41 @@ function openRulesForm(){const RU=D.rules||{};
 /* =====================================================================
    v3.4 — ISSUANCE: extend / change borrower
    ===================================================================== */
+/* v4.5: owner check (Verify) and Administrator correction (Edit) of ledger entries */
+const legsOf=id=>{const t=D.txns.find(x=>x.id===id);if(!t)return [id];return t.type==='transfer'&&t.ref?D.txns.filter(x=>x.type==='transfer'&&x.ref===t.ref&&!x.reverses).map(x=>x.id):[id];};
+function verifyTxns(ids,undo){return act('txn.verify',{ids,undo},{keepModal:false});}
+function chkTags(t){return (t.ver?`<span class="vtag" title="Checked by ${esc(t.ver.by)} on ${fd(t.ver.ts)} ${ft(t.ver.ts)}"><i data-lucide="badge-check"></i>${esc(t.ver.by.split(' ')[0])}</span>`:'')
+  +(t.ed?`<span class="etag" title="Edited by ${esc(t.ed.by)} on ${fd(t.ed.ts)} ${ft(t.ed.ts)}: ${esc(t.ed.d)}"><i data-lucide="pencil-line"></i>Edited${t.ed.n>1?' ×'+t.ed.n:''}</span>`:'');}
+function openTxnEdit(id){if(!guard('txn.edit','edit ledger entries'))return;const t=D.txns.find(x=>x.id===id);if(!t)return toast('err','Not found','Ledger entry not found.');
+  const isT=t.type==='transfer',out=t.delta<0,legs=legsOf(id),raw=t.rsn!=null?t.rsn:t.reason;let cur=IX.items[t.itemId]||itemOf(t.itemId);
+  const rs=(D.ref.reasons||[]).filter(r=>(out?OUT_REASONS:IN_REASONS).includes(r)||!ALL_DIR_REASONS.includes(r));if(raw&&!rs.includes(raw))rs.unshift(raw);
+  const other=isT?D.txns.find(x=>legs.includes(x.id)&&x.id!==t.id):null;
+  openForm({kicker:'CORRECT A WRONG ENTRY · '+t.id+(other?' + '+other.id:''),title:'Edit Ledger Entry',ok:'Save correction',fields:[
+    {id:'item',label:'Item',type:'select',search:true,opts:D.items.filter(i=>i.status==='active'||i.id===t.itemId).map(i=>opt(i.id,`${i.code} — ${i.name} (${fmtQ(i.total)} ${i.uom})`)),value:t.itemId,wide:true,req:true},
+    ...(isT?[]:[{id:'loc',label:out?'Taken from':'Put into',type:'select',opts:locOpts(cur,false,true),value:t.loc,req:true}]),
+    {id:'qty',label:'Quantity ('+(out?'out':'in')+')',type:'number',attrs:qAttrs(cur.uom,true),value:Math.abs(t.delta),req:true},
+    ...(isT?[]:[{id:'reason',label:'Reason',type:'select',opts:rs.map(r=>opt(r,r)),value:raw},
+      {id:'proj',label:'Project',type:'select',opts:[opt('','— none —'),...D.ref.projects.map(p=>opt(p.id,p.id+' · '+p.name))],value:t.project||''},
+      {id:'party',label:'Party (supplier, received by…)',value:t.party||''}]),
+    {id:'note',label:'Remarks',value:t.note||'',wide:!isT},
+    {id:'why',label:'Why is it being corrected? <em>*</em>',wide:true,req:true,value:'',hint:'Kept with the entry, together with the old values.'}],
+    onChange:(id,v)=>{if(id==='item'){cur=IX.items[v.item];setQ(['qty'],cur.uom,true);if(!isT)setSelect('loc',locOpts(cur,false,true),v.loc);}},
+    onInput:v=>{const i=IX.items[v.item];if(!i)return[];const w=[],q=pq(v.qty),was=Math.abs(t.delta);
+      w.push(`Was: ${sgn(t.delta)} ${itemOf(t.itemId).uom} ${itemOf(t.itemId).code} at ${t.loc}${isT?' (transfer '+(other?other.loc+' side too':'')+')':''} · recorded by ${t.by} on ${fd(t.ts)}`);
+      if(isT)w.push('Both sides of the transfer change together. To change the places, reverse it and record a new transfer.');
+      const qm=qtyMsg(i,v.qty);if(qm)w.push(qm);
+      if(!isT&&q>0){const loc=v.loc,same=v.item===t.itemId&&loc===t.loc,have=(i.byLoc[loc]||0)+(same?-t.delta:0),after=r2(have+(out?-q:q));if(after<0)w.push(`!Only ${fmtQ(have)} ${i.uom} would be at ${loc}, so this cannot be saved.`);}
+      if(/Purchase/.test(raw)&&(q!==was||v.item!==t.itemId))w.push('This was a delivery: the average unit cost is not recalculated.');
+      if(t.ver)w.push('This entry was verified. After the edit it needs to be verified again.');return w;},
+    onSubmit:v=>act('txn.edit',Object.assign({txnId:t.id,itemId:v.item,qty:v.qty,note:v.note,why:v.why},isT?{}:{locId:v.loc,reason:v.reason,projectId:v.proj,party:v.party}))});}
+/* v4.5: tie a user to the site(s) they work at */
+function openSitesForm(uid){if(!guard('user.manage','manage users'))return;const u=(D.users||[]).find(x=>x.id===uid);if(!u)return;const cur=u.sites||[];
+  const grp=(t,l)=>{const L=D.ref.locations.filter(x=>x.type===t);return L.length?`<div class="st-grp"><b>${l}</b>${L.map(x=>`<label class="st-row"><input type="checkbox" value="${esc(x.id)}" ${cur.includes(x.id)?'checked':''}><span><span class="mono">${esc(x.id)}</span> · ${esc(x.name)}${x.closed?' <em>(closed)</em>':''}</span></label>`).join('')}</div>`:'';};
+  S._confirm=()=>{const ids=[...document.querySelectorAll('.st-list input:checked')].map(x=>x.value);act('user.sites',{userId:uid,locIds:ids});};
+  openModal(`<div class="m-head"><div><div class="m-kicker">PER-SITE ACCESS</div><h3>Sites of ${esc(u.name)}</h3></div><button class="icon-btn" data-act="modal-close" title="Close"><i data-lucide="x"></i></button></div>
+  <div class="m-body"><p class="confirm-p">Tick the site(s) where ${esc(u.name)} works. They will record movements only there and see only that site’s activity. Leave all unticked for every location.${u.role==='Administrator'?' <b>Administrators are never limited.</b>':''}</p>
+  <div class="st-list">${grp('site','Project sites')}${grp('warehouse','Warehouses')}${grp('yard','Yards')}</div></div>
+  <div class="m-foot"><button class="btn ghost" data-act="modal-close">Cancel</button><button class="btn primary" data-act="sites-save">Save sites</button></div>`);}
 function openExtendForm(id){if(!guard('loan.issue','extend issuances'))return;const L=D.loans.find(x=>x.id===id);if(!L)return;const i=itemOf(L.itemId);
   openForm({kicker:'ISSUANCE · '+L.id,title:'Extend due date',ok:'Save new due date',fields:[
     {id:'info',label:'Issuance',value:`${i.name} · ${L.borrower} · due ${fd(L.due)}`,attrs:'readonly',wide:true},
@@ -1936,7 +2029,10 @@ const ACT={
   'loc-closed-toggle':()=>{S.locShowClosed=!S.locShowClosed;render();},'loc-rename':d=>openLocRename(d.id),'loc-close':d=>openLocClose(d.id),
   'loc-reopen':d=>{const l=IX.locs[d.id];confirmBox({kicker:'REOPEN LOCATION',title:'Reopen '+esc(l.id)+'?',body:'<b>'+esc(l.name)+'</b> will appear in the forms again.',ok:'Reopen',onOk:()=>act('loc.reopen',{locId:d.id})});},
   'site-use':d=>openAdjustForm(d.item||null,d.id||null,'out',d.id?{loc:d.id,reason:(D.rules||{}).siteUseReason||'Issuance to Project Site',dir:'out'}:{reason:(D.rules||{}).siteUseReason||'Issuance to Project Site',dir:'out'}),
-  'txn-reverse':d=>openReverseForm(d.id),'approvals':()=>openApprovals(),'ap-decide':d=>openDecide(d.id,d.v),
+  'txn-reverse':d=>openReverseForm(d.id),'txn-edit':d=>openTxnEdit(d.id),'txn-verify':d=>verifyTxns(legsOf(d.id),!!d.undo),
+  'txn-verify-all':()=>{const ids=txnFiltered().filter(t=>!t.ver).map(t=>t.id);if(!ids.length)return toast('ok','All checked','Every entry shown is already verified.');
+    confirmBox({kicker:'OWNER CHECK',title:'Verify '+ids.length+' entr'+(ids.length>1?'ies':'y')+'?',body:'Marks every entry now shown in the ledger (with your filters) as checked by you. You can take a check back any time.',ok:'Verify '+ids.length,onOk:()=>verifyTxns(ids.slice(0,1000),false)});},
+  'user-sites':d=>openSitesForm(d.id),'sites-save':()=>{const cb=S._confirm;S._confirm=null;cb&&cb();},'approvals':()=>openApprovals(),'ap-decide':d=>openDecide(d.id,d.v),
   'ap-cancel':d=>confirmBox({kicker:'WITHDRAW REQUEST',title:'Withdraw '+esc(d.id)+'?',body:'The write-off will not happen. Stock stays as it is.',ok:'Withdraw',onOk:()=>act('writeoff.cancel',{approvalId:d.id}).then(()=>openApprovals())}),
   'rules-edit':()=>openRulesForm(),'go-live':()=>confirmBox({kicker:'GO LIVE',title:'Mark this database as live?',danger:true,typed:'LIVE',body:'After this, <b>Reset to demo data is locked for good</b> (from the app and from the Sheet menu). Do this when you start entering real stock.',ok:'Mark as live',onOk:()=>act('system.golive',{})}),
   'unit-dec':d=>act('unit.decimals',{uom:d.id,on:!!d.v}),
@@ -2029,7 +2125,7 @@ function auditDoc(){const L=audList();return docOf('Audit Trail','AUDIT-'+dayKey
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f){e.preventDefault();f(el.dataset,el,e);}else console.warn('No handler for',el.dataset.act);});
 if(!IS_GAS){window.addEventListener('popstate',e=>{const r=(e.state&&e.state.r)||location.hash.slice(1);if(D&&r&&r!==S.route&&ROUTES.some(x=>x[0]===r)){if($('#modal-root').innerHTML)closeModal();go(r,true);}});}
 if(H_OK()){try{google.script.history.setChangeHandler(e=>{const r=e.state&&e.state.r;if(D&&r&&r!==S.route){if($('#modal-root').innerHTML)closeModal();go(r,true);}});}catch(e){}}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal-root').innerHTML)closeModal();else if(S.drawer)closeDrawer();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.pend){S._undo&&S._undo();return;}if($('#modal-root').innerHTML)closeModal();else if(S.drawer)closeDrawer();}});
 window.addEventListener('error',e=>{try{toast('err','Unexpected error',e.message)}catch(_){}});
 
 /* ---------- boot ---------- */

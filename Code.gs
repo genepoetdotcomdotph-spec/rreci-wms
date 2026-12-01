@@ -109,7 +109,7 @@ function doGet(e) {
    pre-check. Only the eight app functions below can be called this way; everything else is refused.
    The reply is always JSON: {"ok": true, "v": <result>} or {"ok": false, "err": "<message shown to the user>"}.
    The same PIN sign-in, session token, roles, lock and checks apply exactly as when the page is served by Apps Script. */
-const API_VERSION = '4.4';
+const API_VERSION = '4.5';
 const API_FNS = {
   api_users: () => api_users(),
   api_login: (a) => api_login(a[0], a[1]),
@@ -373,6 +373,33 @@ function api_avatars(token) {   // every profile photo at once (they are small):
   return o;
 }
 
+/* ================= v4.5: checks on ledger entries, and users tied to sites =================
+   EntryChecks is a small side tab (like the photo tabs, outside the main layout, made the first time it is needed). Each row is
+   one event on a ledger entry: "verified" (the owner checked it), "unverified" (check taken back) or "edited" (an Administrator
+   corrected a wrong entry; the detail says what changed, from what to what, and why). Nothing is ever deleted from it. */
+const MARK_TAB = 'EntryChecks', MARK_COLS = ['txn_id', 'kind', 'user_id', 'ts', 'detail'];
+const markSheet_ = create => tabGet_(MARK_TAB, MARK_COLS, create);
+function marksAdd_(rows) {   // rows: [[txn_id, kind, user_id, Date, detail]]
+  if (!rows.length) return; const sh = markSheet_(true), at = Math.max(sh.getLastRow(), 1) + 1;
+  sh.getRange(at, 1, rows.length, MARK_COLS.length).setValues(rows.map(r => [String(r[0]), r[1], r[2], r[3], String(r[4] || '').slice(0, 2000)]));
+}
+function marksIndex_(nm) {   // {txn_id: {v: {by, ts} | null, e: {by, ts, d, n} | null}} — the latest state of each entry
+  const o = {};
+  try {
+    const sh = markSheet_(false); if (!sh) return o; const last = sh.getLastRow(); if (last < 2) return o;
+    sh.getRange(2, 1, last - 1, MARK_COLS.length).getValues().forEach(r => { const id = String(r[0] || ''); if (!id) return;
+      const k = String(r[1]), ts = r[3] instanceof Date ? r[3].getTime() : (+r[3] || 0), by = (nm && nm[r[2]]) || String(r[2] || ''), m = o[id] = o[id] || {v: null, e: null};
+      if (k === 'verified') m.v = {by, ts};
+      else if (k === 'unverified') m.v = null;
+      else if (k === 'edited') { m.e = {by, ts, d: String(r[4] || ''), n: ((m.e && m.e.n) || 0) + 1}; m.v = null; }   // an edit needs a fresh check
+    });
+  } catch (e) {}
+  return o;
+}
+// Which sites a user may record for. Kept in Script Properties as {user_id: [location_id, …]}; no entry = every location.
+function sites_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('USER_SITES') || '{}') || {}; } catch (e) { return {}; } }
+const mySites_ = u => u.role === 'Administrator' ? [] : (sites_()[u.user_id] || []);   // the Administrator is never limited
+
 /* ================= setup ================= */
 function formatSheet_(sh, n) {
   const rows = Math.max(sh.getMaxRows() - 1, 1), cols = T[n], dates = DATE_COLS[n] || [], nums = NUM_COLS[n] || [];
@@ -397,7 +424,7 @@ function setupDatabase() {
     sh.setFrozenRows(1);
     formatSheet_(sh, n);
   });
-  photoSheet_(true); avSheet_(true);   // v4.4: item photos and profile photos tabs
+  photoSheet_(true); avSheet_(true); markSheet_(true);   // v4.4: item photos and profile photos tabs · v4.5: entry checks
   const def = ss.getSheetByName('Sheet1'); if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
   _ss = ss; begin_();
   if (!read_('Users').length) seedUsers_();
@@ -666,10 +693,19 @@ function api_changePin(token, oldPin, newPin) {
     return {data: boot_(u), msg: 'PIN changed.'}; });
 }
 function api_do(token, action, p) {
-  return withLock_(() => { begin_(); schemaGuard_(); const u = auth_(token);   // one read of the tabs per request, inside the lock
-    const out = run_(u, action, p || {});
-    if (/^(system|user|data|item|import|writeoff)\./.test(action)) { try { CacheService.getScriptCache().remove(HEALTH_KEY); } catch (e) {} }   // these change the health picture; plain stock moves don't
-    return {data: boot_(u), msg: out.msg || '', warnings: out.warnings || [], extra: out.extra || {}}; });
+  p = p || {};
+  // v4.5 double-entry guard: every submission carries a one-time key. If the same key arrives again (double tap, a retry on a weak
+  // signal), it is refused instead of being recorded twice. The key is kept 30 minutes.
+  const nk = p._nonce ? 'nonce:' + String(p._nonce).slice(0, 60) : '', cache = CacheService.getScriptCache(); let mine = false;
+  delete p._nonce;
+  try {
+    return withLock_(() => { begin_(); schemaGuard_(); const u = auth_(token);   // one read of the tabs per request, inside the lock
+      if (nk && cache.get(nk)) throw new Error('Already saved: this entry was recorded a moment ago (double tap or slow signal), so it was not recorded twice. Pull down or refresh to see it.');
+      const out = run_(u, action, p);
+      if (/^(system|user|data|item|import|writeoff)\./.test(action)) { try { cache.remove(HEALTH_KEY); } catch (e) {} }   // these change the health picture; plain stock moves don't
+      if (nk) { cache.put(nk, '1', 1800); mine = true; }
+      return {data: boot_(u), msg: out.msg || '', warnings: out.warnings || [], extra: out.extra || {}}; });
+  } catch (e) { if (mine) { try { cache.remove(nk); } catch (x) {} } throw e; }   // the write failed, so the same submission may be tried again
 }
 
 /* ================= ledger helpers ================= */
@@ -760,7 +796,10 @@ function run_(u, a, p) {
   const blank0 = v => (v === '' || v == null) ? 0 : v;
   const item = id => { const x = read_('Items').find(i => i.item_id === id); if (!x) throw new Error('Item not found.'); return x; };
   const loc = id => { const x = read_('Locations').find(l => l.location_id === id); if (!x) throw new Error('Location not found.'); return x; };
-  const openLoc = id => { const x = loc(id); if (!locOpen_(x)) throw new Error(x.location_id + ' · ' + x.name + ' is closed. Reopen it first, or choose another location.'); return x; };
+  const MY = mySites_(u);   // v4.5: users tied to sites can only record movements at their own site(s)
+  const openLoc = (id, anyUser) => { const x = loc(id); if (!locOpen_(x)) throw new Error(x.location_id + ' · ' + x.name + ' is closed. Reopen it first, or choose another location.');
+    if (!anyUser && MY.length && MY.indexOf(x.location_id) < 0) throw new Error('You are assigned to ' + MY.join(', ') + '. You can only record movements there, not at ' + x.location_id + ' · ' + x.name + '. Ask the Administrator if this is wrong.');
+    return x; };
   const touch = it => update_('Items', it, {updated_at: new Date()});
   const lowWarn = it => { const t = total_(it.item_id); if (t <= +it.min_level) W.push(it.code + ' is now at ' + t + ' ' + it.uom + ' — at or below its minimum (' + it.min_level + ').'); else if (t <= +it.reorder_level) W.push(it.code + ' is now at ' + t + ' ' + it.uom + ' — below reorder level (' + it.reorder_level + ').'); };
 
@@ -887,7 +926,7 @@ function run_(u, a, p) {
       return {msg: 'Write-off ' + A.approval_id + ' rejected. Stock is unchanged.'};
     }
     if (p.decision !== 'approve') throw new Error('Choose approve or reject.');
-    const l = openLoc(A.location_id);
+    const l = openLoc(A.location_id, true);
     move_(it.item_id, l.location_id, -(+A.qty));
     const t = ledger_(u, {type: 'out', item: it.item_id, loc: l.location_id, delta: -(+A.qty), project: A.project_id || l.project_id, party: 'Write-off (approved)', ref: A.approval_id,
       reason: A.reason, note: [A.note, 'approved' + (note ? ': ' + note : '')].filter(Boolean).join(' · ')});
@@ -913,7 +952,7 @@ function run_(u, a, p) {
     if (['borrow', 'return', 'damage', 'loss'].indexOf(t0.type) > -1) throw new Error('Issuance entries are tied to a loan. Use Return items, Extend due date or Change borrower instead.');
     const legs = t0.type === 'transfer' ? all.filter(x => x.type === 'transfer' && x.reference === t0.reference && !x.reverses) : [t0];
     if (legs.some(x => all.some(y => y.reverses === x.txn_id))) throw new Error('Part of this transfer has already been reversed.');
-    legs.forEach(x => openLoc(x.location_id));
+    legs.forEach(x => openLoc(x.location_id, true));
     // stock check first, so nothing is half-done
     const sim = {}; legs.forEach(x => { const k = x.item_id + '|' + x.location_id; const b = read_('StockBalances').find(z => z.item_id === x.item_id && z.location_id === x.location_id);
       sim[k] = r2((k in sim ? sim[k] : (b ? +b.qty : 0)) - (+x.qty_delta)); if (sim[k] < 0) throw new Error('Cannot reverse: ' + x.location_id + ' does not have enough stock left to undo this entry.'); });
@@ -924,8 +963,69 @@ function run_(u, a, p) {
     audit_(u, 'TXN_REVERSED', it.code + ' · ' + it.name, legs.map(x => x.txn_id).join(', ') + ' reversed by ' + ids.join(', ') + ' · ' + why);
     return {msg: 'Reversed ' + legs.map(x => x.txn_id).join(' + ') + '. New entr' + (ids.length > 1 ? 'ies ' : 'y ') + ids.join(', ') + ' cancel' + (ids.length > 1 ? '' : 's') + ' it; the original stays in the ledger.', warnings: W};
   }
+  case 'txn.edit': {   // v4.5: the Administrator corrects a wrong entry in place. Stock is fixed to match, and the change is kept on record.
+    need('txn.edit'); const all = read_('Transactions'), t0 = all.find(x => x.txn_id === p.txnId), why = String(p.why || '').trim();
+    if (!t0) throw new Error('Ledger entry not found.');
+    if (!why) throw new Error('Say why this entry is being corrected.');
+    if (t0.reverses || all.some(x => x.reverses === t0.txn_id)) throw new Error('This entry is part of a reversal, so it cannot be edited. Record a new entry instead.');
+    if (['in', 'out', 'transfer'].indexOf(t0.type) < 0) throw new Error('Only stock-in, stock-out and transfer entries can be edited. Issuance entries belong to a loan: use Return items, Extend due date or Change borrower.');
+    const isT = t0.type === 'transfer', legs = isT ? all.filter(x => x.type === 'transfer' && x.reference === t0.reference && !x.reverses) : [t0];
+    const it0 = item(t0.item_id), it1 = item(p.itemId || t0.item_id);
+    if (it1.item_id !== it0.item_id && it1.status !== 'active') throw new Error(it1.code + ' is archived. Restore it first.');
+    const q = qty_(p.qty, 'Quantity', it1.uom, true), l1 = isT ? null : openLoc(p.locId || t0.location_id, true);
+    const out = !isT && +t0.qty_delta < 0, rsn = isT ? t0.reason : String(p.reason || t0.reason || '');
+    if (!isT && rsn !== t0.reason) {
+      if (ADJ_REASONS.indexOf(rsn) < 0) throw new Error('Choose a reason from the list.');
+      if (out && IN_ONLY_REASONS.indexOf(rsn) > -1) throw new Error('"' + rsn + '" only fits stock coming in.');
+      if (!out && OUT_ONLY_REASONS.indexOf(rsn) > -1) throw new Error('"' + rsn + '" only fits stock going out.');
+    }
+    const proj = isT ? t0.project_id : String(p.projectId != null ? p.projectId : t0.project_id || '');
+    if (proj && !read_('Projects').some(x => x.project_id === proj)) throw new Error('Unknown project.');
+    const plan = legs.map(x => ({x, item: it1.item_id, loc: isT ? x.location_id : l1.location_id, delta: (+x.qty_delta < 0 ? -1 : 1) * q}));
+    const net = {}; plan.forEach(o => { const a = o.x.item_id + '|' + o.x.location_id, b = o.item + '|' + o.loc; net[a] = r2((net[a] || 0) - (+o.x.qty_delta)); net[b] = r2((net[b] || 0) + o.delta); });
+    Object.keys(net).forEach(k => { const s = k.split('|'), b = read_('StockBalances').find(z => z.item_id === s[0] && z.location_id === s[1]);
+      if (r2((b ? +b.qty : 0) + net[k]) < 0) throw new Error('Cannot save: ' + s[1] + ' would have less than zero of ' + item(s[0]).code + ' (only ' + (b ? +b.qty : 0) + ' left there).'); });
+    // what changed, in words
+    const ch = [], was = Math.abs(+t0.qty_delta);
+    if (it1.item_id !== it0.item_id) ch.push('item ' + it0.code + ' → ' + it1.code);
+    if (q !== was) ch.push('qty ' + was + ' → ' + q + ' ' + it1.uom);
+    if (!isT && l1.location_id !== t0.location_id) ch.push('place ' + t0.location_id + ' → ' + l1.location_id);
+    if (!isT && proj !== String(t0.project_id || '')) ch.push('project ' + (t0.project_id || '—') + ' → ' + (proj || '—'));
+    if (!isT && rsn !== t0.reason) ch.push('reason "' + t0.reason + '" → "' + rsn + '"');
+    const party = p.party != null && !isT ? String(p.party).trim() : t0.party, note = p.note != null ? String(p.note).trim() : t0.note;
+    if (party !== t0.party) ch.push('party "' + (t0.party || '—') + '" → "' + (party || '—') + '"');
+    if (note !== t0.note) ch.push('remarks "' + (t0.note || '—') + '" → "' + (note || '—') + '"');
+    if (!ch.length) throw new Error('Nothing was changed.');
+    Object.keys(net).forEach(k => { if (net[k]) { const s = k.split('|'); move_(s[0], s[1], net[k]); } });
+    plan.forEach(o => update_('Transactions', o.x, Object.assign({item_id: o.item, location_id: o.loc, qty_delta: o.delta, note},
+      isT ? {} : {project_id: proj, reason: rsn, party}, it1.item_id !== it0.item_id ? {unit_cost: +it1.unit_cost || 0} : {})));
+    touch(it0); if (it1.item_id !== it0.item_id) touch(it1);
+    if (/Purchase/.test(t0.reason) && (q !== was || it1.item_id !== it0.item_id)) W.push('This was a delivery. The item’s average unit cost was not recalculated; check the price in the item record if needed.');
+    const detail = ch.join('; ') + ' · why: ' + why;
+    marksAdd_(legs.map(x => [x.txn_id, 'edited', u.user_id, new Date(), detail]));
+    audit_(u, 'TXN_EDITED', it1.code + ' · ' + it1.name, legs.map(x => x.txn_id).join(', ') + ' · ' + detail);
+    return {msg: legs.map(x => x.txn_id).join(' + ') + ' corrected: ' + ch.join('; ') + '. The old values are kept in the entry history.', warnings: W};
+  }
+  case 'txn.verify': {   // v4.5: the owner ticks entries as checked (or takes the tick back)
+    need('txn.verify'); const have = {}; read_('Transactions').forEach(t => have[t.txn_id] = 1);
+    const ids = [].concat(p.ids || []).map(String).filter(i => have[i]).slice(0, 1000), undo = !!p.undo;
+    if (!ids.length) throw new Error('Nothing to ' + (undo ? 'un-verify' : 'verify') + '.');
+    const now = new Date(); marksAdd_(ids.map(id => [id, undo ? 'unverified' : 'verified', u.user_id, now, '']));
+    audit_(u, undo ? 'TXN_UNVERIFIED' : 'TXN_VERIFIED', ids.length + ' ledger entr' + (ids.length > 1 ? 'ies' : 'y'), ids.slice(0, 30).join(', ') + (ids.length > 30 ? ' …' : ''));
+    return {msg: (undo ? 'Check removed from ' : 'Verified ') + ids.length + ' entr' + (ids.length > 1 ? 'ies' : 'y') + '.'};
+  }
+  case 'user.sites': {   // v4.5: tie a user to one or more sites (empty = every location)
+    need('user.manage'); const x = read_('Users').find(z => z.user_id === p.userId); if (!x) throw new Error('User not found.');
+    const L = read_('Locations'), ids = [].concat(p.locIds || []).map(String).filter((v, i, a) => v && a.indexOf(v) === i);
+    ids.forEach(id => { if (!L.some(l => l.location_id === id)) throw new Error('Unknown location ' + id + '.'); });
+    const m = sites_(); if (ids.length) m[x.user_id] = ids; else delete m[x.user_id];
+    PropertiesService.getScriptProperties().setProperty('USER_SITES', JSON.stringify(m));
+    if (ids.length && x.role === 'Administrator') W.push('Administrators are never limited to a site, so this only takes effect if the role changes.');
+    audit_(u, 'USER_SITES', x.name, ids.length ? 'Can record at: ' + ids.join(', ') : 'Can record at every location');
+    return {msg: x.name + (ids.length ? ' now records only at ' + ids.join(', ') + '.' : ' can now record at every location.'), warnings: W};
+  }
   case 'stock.transfer': {
-    need('item.transfer'); const it = item(p.itemId), a1 = openLoc(p.from), b1 = openLoc(p.to);
+    need('item.transfer'); const it = item(p.itemId), a1 = openLoc(p.from), b1 = openLoc(p.to, true);   // a site may send stock anywhere
     if (it.status !== 'active') throw new Error('Item is archived. Restore it first.');
     if (a1.location_id === b1.location_id) throw new Error('Source and destination are the same location.');
     const q = qty_(p.qty, 'Quantity', it.uom, true), r = ref_('TRF');
@@ -965,7 +1065,7 @@ function run_(u, a, p) {
     const g = qty_(blank0(p.good), 'Good quantity', it.uom), d = qty_(blank0(p.damaged), 'Damaged quantity', it.uom), x = qty_(blank0(p.lost), 'Lost quantity', it.uom), n = r2(g + d + x);
     if (n <= 0) throw new Error('Enter how many units are coming back (good, damaged or lost).');
     if (n > left) throw new Error('Only ' + left + ' ' + it.uom + ' are still outstanding on this issuance.');
-    const rl = openLoc(p.locId || L.location_id), note = String(p.note || '').trim();
+    const rl = openLoc(p.locId || L.location_id, true), note = String(p.note || '').trim();
     const closed = r2(done.sum + n) >= q, rid = nextId_('LoanReturns', 'return_id', 'RET', 5);
     append_('LoanReturns', {return_id: rid, loan_id: L.loan_id, ts: new Date(), qty_good: g, qty_damaged: d, qty_lost: x, location_id: rl.location_id, user_id: u.user_id, note});
     if (closed) update_('Loans', L, {returned_at: new Date()});
@@ -1291,14 +1391,14 @@ function boot_(u, allowSnap) {
     if (!health) { health = health_(); try { CacheService.getScriptCache().put(HEALTH_KEY, JSON.stringify(health), HEALTH_SECS); } catch (e) {} } }
   return {
     now: Date.now(),
-    me: {id: u.user_id, name: u.name, role: u.role, perms, pinDefault: isTrue_(u.pin_is_default), photo: (core.avatars || {})[u.user_id] || 0},
+    me: {id: u.user_id, name: u.name, role: u.role, perms, pinDefault: isTrue_(u.pin_is_default), photo: (core.avatars || {})[u.user_id] || 0, sites: mySites_(u)},
     avatars: core.avatars || {},
     ref: core.ref, items: core.items, txns: core.txns, loans: core.loans, prices: core.prices,
     rules: Object.assign({}, core.rules, {resetLock: can_(u, 'data.seed') ? core.rules.resetLock : null}),
     approvals,
     audit: canAudit ? read_('AuditLog').slice(-AUDIT_KEEP).map(a => ({id: a.audit_id, ts: ms_(a.ts), by: nm[a.user_id] || a.user_id, action: a.action, target: a.target, detail: a.detail})) : null,   // always fresh: sign-ins are audited too
     integrity: canAudit ? core.integrity : null,
-    users: can_(u, 'user.manage') ? core.users : null,
+    users: can_(u, 'user.manage') ? (() => { const st = sites_(); return core.users.map(x => Object.assign({}, x, {sites: st[x.id] || []})); })() : null,
     health,
     serverMs: Date.now() - t0, fromSnap
   };
@@ -1323,12 +1423,13 @@ function bootCore_(nm) {   // everything that is the same for every user; this i
       status: i.status, remarks: i.remarks, created: ms_(i.created_at), updated: ms_(i.updated_at), byLoc: bl, total: tot, out: o, owned: r2(tot + o), photo: pidx[i.item_id] || 0}; });
   const rets = {}; read_('LoanReturns').forEach(r => rets[r.return_id] = r);
   const uomOf = {}; read_('Items').forEach(i => uomOf[i.item_id] = i.uom);
+  const mk = marksIndex_(nm);   // v4.5: verified / edited marks
   const txns = read_('Transactions').map(t => { const rt = rets[t.reference];
     const wq = rt ? (t.type === 'damage' ? +rt.qty_damaged : t.type === 'loss' ? +rt.qty_lost : t.type === 'return' ? +rt.qty_good : null) : null;
     return {id: t.txn_id, ts: ms_(t.ts), type: t.type, itemId: t.item_id, loc: t.location_id, delta: +t.qty_delta, project: t.project_id || null,
       party: t.party, by: nm[t.user_id] || t.user_id, ref: rt ? rt.loan_id : t.reference, retId: rt ? rt.return_id : '', wq,
       reason: (wq != null && t.type !== 'return' ? wq + ' ' + (uomOf[t.item_id] || '') + ' · ' : '') + (t.reason || '') + (t.note ? ' — ' + t.note : ''), note: t.note || '',
-      cost: t.unit_cost === '' || t.unit_cost == null ? null : +t.unit_cost, reverses: t.reverses || ''}; });
+      cost: t.unit_cost === '' || t.unit_cost == null ? null : +t.unit_cost, reverses: t.reverses || '', rsn: t.reason || '', ver: (mk[t.txn_id] || {}).v || null, ed: (mk[t.txn_id] || {}).e || null}; });
   const prices = read_('PriceHistory').map(r => { const o = r.old_cost === '' || r.old_cost == null ? null : +r.old_cost;
     return {id: r.change_id, ts: ms_(r.ts), itemId: r.item_id, old: o, nw: +r.new_cost, pct: o ? Math.round((+r.new_cost - o) / o * 10000) / 100 : null,
       reason: r.reason, by: r.user_id === 'SYSTEM' ? 'System' : (nm[r.user_id] || r.user_id), eff: dStr_(r.effective_date), supplier: sup[r.supplier_id] || '',

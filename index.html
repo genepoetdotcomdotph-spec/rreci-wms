@@ -196,6 +196,10 @@ body:not(.simple):not(.classic) .tab.on .tab-ic{box-shadow:0 2px 6px rgba(0,0,0,
 .f-search.f-search-sm{flex:0 1 260px;min-width:170px}@media (max-width:760px){.f-search.f-search-sm{flex:1 1 100%}}
 .filterbar{display:flex;flex-wrap:wrap;gap:9px;padding:12px 14px;margin-bottom:16px;align-items:center}
 .f-search{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);padding:0 10px;flex:1;min-width:200px;color:var(--mut)}
+.x-clear{display:none;position:relative;align-items:center;justify-content:center;width:22px;height:22px;flex:none;padding:0;margin-left:2px;border:0;border-radius:50%;background:var(--em);color:var(--ink2);cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.x-clear.on{display:inline-flex}.x-clear:hover,.x-clear:focus-visible{background:var(--accent);color:#fff}
+.x-clear::after{content:'';position:absolute;inset:-11px}   /* bigger finger target than it looks */
+.cbx>.x-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);margin:0}.cbx>.cbx-in{padding-right:40px}
 .f-search input{border:0;flex:1;padding:7px 0;font:500 13px 'Overpass',system-ui,sans-serif;background:transparent;outline:none;color:var(--ink);min-width:0}
 .inp{font:500 13px 'Overpass',system-ui,sans-serif;padding:7px 9px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);max-width:100%}
 .inp:focus,.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
@@ -854,6 +858,15 @@ function showLogin(msg){
 const ROUTES=[['dashboard','layout-dashboard','Dashboard'],['inventory','package','Inventory'],['locations','map-pin','Locations'],['transactions','arrow-left-right','Ledger'],['loans','hard-hat','Issuance'],['reports','clipboard-list','Reports'],['audit','history','Audit Trail','audit.view'],['admin','settings','Admin','ref.manage']];
 const navOK=r=>!r[3]||can(r[3])||can('user.manage');
 // v3.5: label every table cell with its column name, so narrow screens can show each row as a card
+// v4.4: every search box gets an ✕ on the right once something is typed — one tap empties it (no more backspacing)
+const CLR_SEL='.tsearch>input,.f-search>input,.cl-search>input,.cbx>.cbx-in';
+function clearBtns(){document.querySelectorAll(CLR_SEL).forEach(inp=>{if(inp.dataset.clr)return;inp.dataset.clr='1';
+  const b=document.createElement('button');b.type='button';b.className='x-clear';b.title='Clear';b.setAttribute('aria-label','Clear the search');
+  b.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  inp.insertAdjacentElement('afterend',b);const sync=()=>b.classList.toggle('on',!!inp.value);
+  inp.addEventListener('input',sync);inp.addEventListener('change',sync);sync();
+  b.addEventListener('mousedown',e=>e.preventDefault());   // keep the cursor in the box
+  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}));sync();inp.focus();});});}
 function a11y(){
   document.querySelectorAll('[data-act]:not(button):not(input):not(select):not(textarea):not([tabindex])').forEach(el=>{
     if(el.id==='rail-veil'||el.classList.contains('drawer-veil')||el.classList.contains('overlay')){el.setAttribute('aria-hidden','true');return;}
@@ -869,7 +882,7 @@ function cardify(){document.querySelectorAll('table.tbl:not(.r-tbl)').forEach(t=
   t.querySelectorAll('tbody tr:not([data-c])').forEach(tr=>{tr.dataset.c='1';let k=0;[...tr.children].forEach(td=>{const sp=+(td.getAttribute('colspan')||1),l=hs[k]||'';k+=sp;
     if(sp>1){td.classList.add('wide');return;}td.dataset.label=l;if(k===1||!l||/item|name|reason|particular|borrower|desc|event|detail|check|report/i.test(l))td.classList.add('wide');
     if(!l&&td.querySelector('button'))td.classList.add('act-cell');});});});}
-let _cq=0;new MutationObserver(()=>{if(!_cq){_cq=1;requestAnimationFrame(()=>{_cq=0;cardify();a11y();});}}).observe(document.documentElement,{childList:true,subtree:true});
+let _cq=0;new MutationObserver(()=>{if(!_cq){_cq=1;requestAnimationFrame(()=>{_cq=0;cardify();a11y();clearBtns();});}}).observe(document.documentElement,{childList:true,subtree:true});
 function render(){
   if(!D)return showLogin();
   const nW=warnings().filter(w=>w.lv!=='info').length,me=D.me,ini=me.name.split(/\s+/).map(x=>x[0]).join('').slice(0,2);

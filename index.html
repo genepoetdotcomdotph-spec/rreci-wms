@@ -1223,7 +1223,10 @@ function docHTML(d0){const d=stripMoney(d0);return `<div class="r-brand">${LOGO_
   ${d.sections.map(s=>`${s.h?`<div class="r-h">${esc(s.h)}</div>`:''}<div class="tbl-wrap"><table class="tbl r-tbl"><thead><tr>${s.cols.map((c,i)=>`<th class="${s.num.includes(i)?'num':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${s.num.includes(i)?'mono num':''}" style="${String(r[0]).startsWith('TOTAL')?'font-weight:700':''}">${typeof c==='number'?fmtQ(c):esc(c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${s.cols.length}" style="color:var(--mut)">No records.</td></tr>`}</tbody></table></div>`).join('')}
   ${d.sign?`<div class="sign">${d.sign.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`:''}
   <div class="r-foot"><span>RR ENCABO WMS · CONFIDENTIAL — INTERNAL USE</span><span>${d.sections.reduce((n,s)=>n+s.rows.length,0)} RECORDS</span></div>`;}
-function printDoc(d){const wide=Math.max(0,...(d.sections||[]).map(s=>s.cols.length))>=8;$('#print-root').innerHTML=`<div class="paper${wide?' wide':''}"><table class="pg"><thead><tr><td><div class="pg-sp"></div></td></tr></thead><tfoot><tr><td><div class="pg-sp"></div></td></tr></tfoot><tbody><tr><td>${docHTML(d)}</td></tr></tbody></table></div>`;document.body.classList.add('printing');setTimeout(()=>{try{window.print()}catch(e){toast('warn','Print','Use your browser’s print command.')}},80);}
+// v4.4: every Print button now downloads a PDF (asks portrait or landscape first). The old paper layout stays as printPaper.
+const pdfName=d=>String(d.doc||d.title||'document').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'document';
+function printDoc(d){pdfAsk(()=>d,pdfName(d));}
+function printPaper(d){const wide=Math.max(0,...(d.sections||[]).map(s=>s.cols.length))>=8;$('#print-root').innerHTML=`<div class="paper${wide?' wide':''}"><table class="pg"><thead><tr><td><div class="pg-sp"></div></td></tr></thead><tfoot><tr><td><div class="pg-sp"></div></td></tr></tfoot><tbody><tr><td>${docHTML(d)}</td></tr></tbody></table></div>`;document.body.classList.add('printing');setTimeout(()=>{try{window.print()}catch(e){toast('warn','Print','Use your browser’s print command.')}},80);}
 window.addEventListener('afterprint',()=>{$('#print-root').innerHTML='';document.body.classList.remove('printing');});
 function csvDoc(d0,name){const d=stripMoney(d0);if(!guard('report.export','export data'))return;const out=[];d.sections.forEach(s=>{if(s.h)out.push([s.h]);out.push(s.cols);s.rows.forEach(r=>out.push(r));});
   const csv=out.map(r=>r.map(c=>{let v=String(c??'');if(typeof c==='string'&&/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}).join(',')).join('\n');
@@ -1851,7 +1854,7 @@ let _pdfJob=null;
 function pdfAsk(make,name){let last='landscape';try{last=localStorage.getItem('wms.pdfOrient')||last;}catch(e){}_pdfJob={make,name};
   openModal(`<div class="m-head"><div><div class="m-kicker">DOWNLOAD PDF · A4</div><h3>Which way should the page face?</h3></div><button class="icon-btn" data-act="modal-close" title="Close"><i data-lucide="x"></i></button></div>
   <div class="m-body"><div class="pdf-or">${[['portrait','Portrait','Tall page. Columns are narrower, so long text wraps.'],['landscape','Landscape','Wide page. Best for the ledger: more room per line.']].map(([o,t,h])=>`<button type="button" class="pdf-or-b ${o===last?'on':''}" data-act="pdf-go" data-o="${o}"><span class="pdf-sheet ${o}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>${t}</b><small>${h}</small>${o===last?'<em>Last used</em>':''}</button>`).join('')}</div>
-  <p class="pdf-note"><i data-lucide="info"></i>A4 paper · 0.5 inch margins · company header and page numbers on every page. The PDF follows the filters you have set.</p></div>`);}
+  <p class="pdf-note"><i data-lucide="info"></i>A4 paper · 0.5 inch margins · company header and page numbers on every page. The PDF shows exactly what is on screen, including your filters.</p></div>`);}
 function pdfGo(o){const j=_pdfJob;if(!j)return;try{localStorage.setItem('wms.pdfOrient',o);}catch(e){}closeModal();busy(true);
   Promise.resolve().then(()=>pdfMake(j.make(),o)).then(bytes=>{busy(false);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=j.name+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('ok','PDF downloaded',j.name+'.pdf · '+(o==='landscape'?'landscape':'portrait'));})
   .catch(e=>{busy(false);toast('err','PDF',(e&&e.message)||String(e));});}
@@ -1887,7 +1890,7 @@ async function pdfMake(d0,orient){const d=stripMoney(d0);
   header();
   // title block (first page only)
   pg.drawText(fit(d.title,B,16,CW),{x:M,y:y-12,size:16,font:B,color:C.ink});y-=22;
-  if(d.period){wrap(d.period,F,8,CW).forEach(l=>{pg.drawText(l,{x:M,y:y-8,size:8,font:F,color:C.mut});y-=11;});}
+  wrap((d.period?d.period+'  ·  ':'')+'Generated '+stamp+(D&&D.me?' by '+D.me.name+' ('+D.me.role+')':''),F,8,CW).forEach(l=>{pg.drawText(l,{x:M,y:y-8,size:8,font:F,color:C.mut});y-=11;});
   if(d.summary&&d.summary.length){y-=4;let x=M;d.summary.forEach(([k,v])=>{const a=pdfTxt(k)+'  ',b=pdfTxt(v),w=W(a,F,7)+W(b,B,9)+18;if(x+w>PW-M){x=M;y-=22;}
       pg.drawRectangle({x,y:y-17,width:w,height:18,color:C.zebra,borderColor:C.line,borderWidth:.6});pg.drawText(a,{x:x+8,y:y-11,size:7,font:F,color:C.mut});pg.drawText(b,{x:x+8+W(a,F,7),y:y-11.5,size:9,font:B,color:C.ink});x+=w+6;});y-=26;}
   for(const sec of d.sections||[]){const cols=sec.cols.map(pdfTxt),n=cols.length,num=new Set(sec.num||[]);
@@ -1903,7 +1906,7 @@ async function pdfMake(d0,orient){const d=stripMoney(d0);
       hl.forEach((ls,j)=>ls.forEach((l,k)=>{const tw=W(l,B,hz),x=num.has(j)?xs[j]+w[j]-pad-tw:xs[j]+pad;pg.drawText(l,{x,y:y-pad-lh*(k+1)+lh*0.22,size:hz,font:B,color:C.white});}));y-=h;};
     if(sec.h){if(y-40<BOT){header();}pg.drawText(fit(sec.h,B,9.5,CW),{x:M,y:y-11,size:9.5,font:B,color:C.green});y-=17;}
     if(y-40<BOT)header();thead();
-    if(!sec.rows.length){pg.drawText('No entries match the current filters.',{x:M+pad,y:y-12,size:8,font:F,color:C.mut});y-=18;}
+    if(!sec.rows.length){pg.drawText('No records.',{x:M+pad,y:y-12,size:8,font:F,color:C.mut});y-=18;}
     sec.rows.forEach((r,ri)=>{const bold=/^(TOTAL|GRAND TOTAL)/i.test(String(r[0]||''));const f=bold?B:F;
       const cl=r.map((v,j)=>num.has(j)&&typeof v==='number'?[v.toLocaleString('en-US')]:wrap(v,f,z,w[j]-pad*2)),h=Math.max(...cl.map(l=>l.length))*lh+pad*2;
       if(y-h<BOT){header();thead();}
@@ -1911,7 +1914,9 @@ async function pdfMake(d0,orient){const d=stripMoney(d0);
       cl.forEach((ls,j)=>ls.forEach((l,k)=>{const tw=W(l,f,z),x=num.has(j)?xs[j]+w[j]-pad-tw:xs[j]+pad;pg.drawText(l,{x,y:y-pad-lh*(k+1)+lh*0.22,size:z,font:f,color:C.ink});}));
       pg.drawLine({start:{x:M,y:y-h},end:{x:PW-M,y:y-h},thickness:.4,color:C.line});y-=h;});
     y-=12;}
-  const N=pages.length;pages.forEach((p,k)=>{const t='Page '+(k+1)+' / '+N,l=fit(d.title+' · DOC '+(d.doc||''),F,7,CW*0.7);
+  if(d.sign&&d.sign.length){const n=d.sign.length,gap=18,sw=(CW-gap*(n-1))/n,sh=58;if(y-sh-10<BOT)header();y-=34;
+    d.sign.forEach((lab,k)=>{const x=M+k*(sw+gap);pg.drawLine({start:{x,y},end:{x:x+sw,y},thickness:.8,color:C.ink});wrap(lab,F,7.5,sw).slice(0,2).forEach((l,j)=>pg.drawText(l,{x,y:y-10-j*9,size:7.5,font:F,color:C.mut}));});y-=24;}
+  const N=pages.length;pages.forEach((p,k)=>{const t='Page '+(k+1)+' / '+N,l=fit('RR ENCABO WMS · CONFIDENTIAL — INTERNAL USE  ·  '+d.title+' · DOC '+(d.doc||''),F,7,CW*0.75);
     p.drawLine({start:{x:M,y:M+9},end:{x:PW-M,y:M+9},thickness:.5,color:C.line});
     p.drawText(l,{x:M,y:M,size:7,font:F,color:C.mut});p.drawText(t,{x:PW-M-W(t,B,7.5),y:M,size:7.5,font:B,color:C.ink});});
   return pdf.save();}

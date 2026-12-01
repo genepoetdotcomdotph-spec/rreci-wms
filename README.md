@@ -20,12 +20,13 @@ The page sends each request to the Apps Script `/exec` link (`API_URL` near the 
 - Add / deduct stock, transfer between places, issue equipment and process returns (good, damaged, lost)
 - Weighted-average unit cost; inventory value by category and location
 - Write-off approvals above a set peso limit, reversals, full audit trail
-- A4 slips and reports (issuance slip, transfer slip, count sheet, register, ledger and 9 reports)
+- A4 PDF slips and reports (issuance slip, transfer slip, count sheet, register, ledger and 10 reports)
 - Modern view (menus and dashboard) or Simple view (one "needs attention" list)
 - Locations map (approximate pins near each place's town) with warehouses/yards and project sites listed separately
 - Inventory **Current / Breakdown** switch: Breakdown shows an item bought at different prices as indented batches
 - One photo per item, shrunk in the browser and saved as base64 text in the `ItemPhotos` tab (read only when the item is opened)
-- Ledger: filter by person; **Download PDF** (A4, portrait or landscape, 0.5 inch margins, logo header and "Page n / N" on every page)
+- Ledger: filter by person
+- Every Print button downloads a PDF instead (A4, portrait or landscape, 0.5 inch margins, logo header and "Page n / N" on every page)
 - Full-screen button next to the Modern / Simple switch
 - Roles: Administrator, Warehouse Manager, Inventory Clerk, Project Engineer, Equipment Custodian, Viewer
 

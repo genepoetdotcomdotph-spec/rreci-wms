@@ -106,17 +106,18 @@ function doGet(e) {
 /* ================= API front door (for the GitHub Pages page) =================
    The GitHub page cannot use google.script.run, so it sends a POST to this script's /exec link with a small JSON body:
    {"fn": "api_login", "args": ["U-01", "1234"]}. The body is sent as text/plain so browsers do not need a CORS
-   pre-check. Only the six app functions below can be called this way; everything else is refused.
+   pre-check. Only the seven app functions below can be called this way; everything else is refused.
    The reply is always JSON: {"ok": true, "v": <result>} or {"ok": false, "err": "<message shown to the user>"}.
    The same PIN sign-in, session token, roles, lock and checks apply exactly as when the page is served by Apps Script. */
-const API_VERSION = '4.3';
+const API_VERSION = '4.4';
 const API_FNS = {
   api_users: () => api_users(),
   api_login: (a) => api_login(a[0], a[1]),
   api_logout: (a) => api_logout(a[0]),
   api_boot: (a) => api_boot(a[0]),
   api_changePin: (a) => api_changePin(a[0], a[1], a[2]),
-  api_do: (a) => api_do(a[0], a[1], a[2])
+  api_do: (a) => api_do(a[0], a[1], a[2]),
+  api_photo: (a) => api_photo(a[0], a[1])   // v4.4: one item photo, read on demand
 };
 function doPost(e) {
   let req;
@@ -318,6 +319,45 @@ function snapClear_() {
   try { const c = CacheService.getScriptCache(), keys = [SNAP_KEY, HEALTH_KEY, GRID_KEY]; for (let i = 0; i < 40; i++) keys.push(SNAP_KEY + ':' + i); c.removeAll(keys); } catch (e) {}
 }
 
+/* ================= v4.4 item photos =================
+   One photo per item, kept in its own tab "ItemPhotos" so the photos are NOT read on every sign-in (that would make
+   logging in slow). The browser shrinks the picture first (about 800 px, WebP/JPEG) and sends it as base64 text,
+   which fits in one Sheet cell (a cell holds at most 50,000 characters). Sign-in only reads the first two columns
+   (which items have a photo, and when it changed); the picture itself is fetched when someone opens that item. */
+const PHOTO_TAB = 'ItemPhotos', PHOTO_COLS = ['item_id', 'updated_at', 'user_id', 'mime', 'bytes', 'data'], PHOTO_MAX = 48000;
+const PHOTO_MIME = ['image/webp', 'image/jpeg', 'image/png'];
+function photoSheet_(create) {
+  const ss = ss_(); let sh = ss.getSheetByName(PHOTO_TAB);
+  if (!sh && create) {
+    try { sh = ss.insertSheet(PHOTO_TAB); } catch (e) { sh = ss.getSheetByName(PHOTO_TAB); }
+    sh.getRange(1, 1, 1, PHOTO_COLS.length).setValues([PHOTO_COLS]).setFontWeight('bold').setBackground('#0F3D2B').setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+    try { sh.getRange('A:A').setNumberFormat('@'); sh.getRange('F:F').setNumberFormat('@'); sh.setColumnWidth(6, 260); } catch (e) {}
+  }
+  return sh;
+}
+function photoRow_(sh, itemId) {   // row number of an item's photo, or 0
+  const last = sh.getLastRow(); if (last < 2) return 0;
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === itemId) return i + 2;
+  return 0;
+}
+function photoIndex_() {   // {item_id: time of last change} — only the two small columns are read
+  try {
+    const sh = photoSheet_(false); if (!sh) return {};
+    const last = sh.getLastRow(); if (last < 2) return {};
+    const o = {}; sh.getRange(2, 1, last - 1, 2).getValues().forEach(r => { if (r[0]) o[String(r[0])] = r[1] instanceof Date ? r[1].getTime() : (+r[1] || 1); });
+    return o;
+  } catch (e) { return {}; }
+}
+function api_photo(token, itemId) {
+  begin_(); auth_(token);
+  const sh = photoSheet_(false); if (!sh) return null;
+  const r = photoRow_(sh, String(itemId || '')); if (!r) return null;
+  const v = sh.getRange(r, 1, 1, PHOTO_COLS.length).getValues()[0];
+  return {id: String(v[0]), ts: v[1] instanceof Date ? v[1].getTime() : +v[1] || 0, mime: String(v[3] || 'image/jpeg'), data: String(v[5] || '')};
+}
+
 /* ================= setup ================= */
 function formatSheet_(sh, n) {
   const rows = Math.max(sh.getMaxRows() - 1, 1), cols = T[n], dates = DATE_COLS[n] || [], nums = NUM_COLS[n] || [];
@@ -342,6 +382,7 @@ function setupDatabase() {
     sh.setFrozenRows(1);
     formatSheet_(sh, n);
   });
+  photoSheet_(true);   // v4.4: item photos tab
   const def = ss.getSheetByName('Sheet1'); if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
   _ss = ss; begin_();
   if (!read_('Users').length) seedUsers_();
@@ -372,7 +413,8 @@ function ensureEquipmentType_() {
   replaceAll_('Categories', list);
 }
 // Demo data + the Tools/Equipment split. Use this instead of calling seedDemo_() directly.
-function reseed_() { seedDemo_(); ensureEquipmentType_(); ensureCodePrefixes_(); replaceAll_('PriceHistory', []); replaceAll_('Approvals', []); seedPriceDemo_(); ensurePriceBaseline_(); ensureUnitDecimals_(); begin_(); }
+function reseed_() { const ph = photoSheet_(false); if (ph && ph.getLastRow() > 1) ph.deleteRows(2, ph.getLastRow() - 1);   // demo items get fresh records, so old photos go
+  seedDemo_(); ensureEquipmentType_(); ensureCodePrefixes_(); replaceAll_('PriceHistory', []); replaceAll_('Approvals', []); seedPriceDemo_(); ensurePriceBaseline_(); ensureUnitDecimals_(); begin_(); }
 
 /* ================= v3.8 automatic item codes ================= */
 // Each item type has code letters (Formworks → FRM). A new item gets the next free number: FRM-023 → FRM-024.
@@ -766,6 +808,7 @@ function run_(u, a, p) {
     read_('StockBalances').filter(b => b.item_id === it.item_id).forEach(b => { if (+b.qty > 0) throw new Error('Cannot delete: item still holds stock.'); });
     read_('StockBalances').filter(b => b.item_id === it.item_id).sort((x, y) => y._row - x._row).forEach(b => remove_('StockBalances', b));
     remove_('Items', it);
+    { const ph = photoSheet_(false), pr = ph ? photoRow_(ph, it.item_id) : 0; if (pr) ph.deleteRow(pr); }
     audit_(u, 'ITEM_DELETED', it.code + ' · ' + it.name, 'Record removed (no history existed)');
     return {msg: it.name + ' deleted.'};
   }
@@ -1063,6 +1106,23 @@ function run_(u, a, p) {
     audit_(u, 'DATA_EMPTIED', 'Inventory', 'Items, stock, ledger, issuances, prices and approvals cleared' + (lists ? '; suppliers, projects and locations cleared (WH-01 Main Warehouse kept)' : '; lists kept') + ' · users kept · backup: ' + name);
     return {msg: 'Inventory is empty and ready for setup. A backup was made first: "' + name + '".'};
   }
+  case 'photo.set': {   // v4.4: add or replace an item's photo (already shrunk by the browser)
+    need('item.edit'); const it = item(p.id), mime = String(p.mime || ''), data = String(p.data || '').replace(/^data:[^,]*,/, '');
+    if (PHOTO_MIME.indexOf(mime) < 0) throw new Error('Photo must be a JPEG, WebP or PNG picture.');
+    if (!data || !/^[A-Za-z0-9+/]+=*$/.test(data)) throw new Error('The photo could not be read. Try another picture.');
+    if (data.length > PHOTO_MAX) throw new Error('The photo is still too large after shrinking (' + Math.round(data.length / 1000) + 'k characters; the Sheet holds ' + PHOTO_MAX / 1000 + 'k). Try a simpler picture.');
+    flush_();   // keep earlier changes of this request in order
+    const sh = photoSheet_(true), r = photoRow_(sh, it.item_id) || Math.max(sh.getLastRow(), 1) + 1, had = r <= sh.getLastRow();
+    sh.getRange(r, 1, 1, PHOTO_COLS.length).setValues([[it.item_id, new Date(), u.user_id, mime, Math.round(data.length * 3 / 4), data]]);
+    touch(it); audit_(u, had ? 'PHOTO_REPLACED' : 'PHOTO_ADDED', it.code + ' · ' + it.name, 'Item photo ' + (had ? 'replaced' : 'added') + ' (' + Math.round(data.length * 3 / 4 / 1024) + ' KB)');
+    return {msg: 'Photo ' + (had ? 'replaced' : 'added') + ' for ' + it.name + '.'};
+  }
+  case 'photo.del': {
+    need('item.edit'); const it = item(p.id), sh = photoSheet_(false), r = sh ? photoRow_(sh, it.item_id) : 0;
+    if (!r) throw new Error('This item has no photo.');
+    sh.deleteRow(r); touch(it); audit_(u, 'PHOTO_REMOVED', it.code + ' · ' + it.name, 'Item photo removed');
+    return {msg: 'Photo removed from ' + it.name + '.'};
+  }
   case 'data.reset': {
     need('data.seed'); const lk = liveLock_();
     if (lk.locked) throw new Error('Reset to demo data is locked: ' + lk.why + ' Real data must never be wiped from the app.');
@@ -1220,10 +1280,11 @@ function bootCore_(nm) {   // everything that is the same for every user; this i
     return {id: l.loan_id, itemId: l.item_id, loc: l.location_id, qty: +l.qty, good: dn.good, dmg: dn.dmg, lost: dn.lost, open, borrower: brw[l.borrower_id] || l.borrower_id, btype: btype[l.borrower_id] || '',
       project: l.project_id || null, issued: ms_(l.issued_at), due: ms_(l.due_at), ret: ms_(l.returned_at), cond, by: nm[l.issued_by] || l.issued_by,
       retBy: l.returned_at && dn.last ? (nm[dn.last.user_id] || dn.last.user_id) : '', remarks: l.remarks}; });
+  const pidx = photoIndex_();
   const items = read_('Items').map(i => { const s = subs[i.subcategory_id] || {}, bl = bal[i.item_id] || {}, tot = r2(Object.keys(bl).reduce((a, k) => a + bl[k], 0)), o = out[i.item_id] || 0;
     return {id: i.item_id, code: i.code, name: i.name, desc: i.description, subId: i.subcategory_id, cat: s.category_id, sub: s.name, discId: i.discipline_id, disc: disc[i.discipline_id],
       supplier: sup[i.supplier_id] || '—', uom: i.uom, min: +i.min_level, reorder: +i.reorder_level, cost: +i.unit_cost, purchase: dStr_(i.purchase_date),
-      status: i.status, remarks: i.remarks, created: ms_(i.created_at), updated: ms_(i.updated_at), byLoc: bl, total: tot, out: o, owned: r2(tot + o)}; });
+      status: i.status, remarks: i.remarks, created: ms_(i.created_at), updated: ms_(i.updated_at), byLoc: bl, total: tot, out: o, owned: r2(tot + o), photo: pidx[i.item_id] || 0}; });
   const rets = {}; read_('LoanReturns').forEach(r => rets[r.return_id] = r);
   const uomOf = {}; read_('Items').forEach(i => uomOf[i.item_id] = i.uom);
   const txns = read_('Transactions').map(t => { const rt = rets[t.reference];

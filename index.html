@@ -800,8 +800,19 @@ function warnings(){const W=[],a=active();
 function bannersHTML(onlyCrit){const W=warnings().filter(w=>!onlyCrit||w.lv==='crit');return W.length?`<div class="banners">${W.map(w=>`<div class="banner ${w.lv}">${SIGN[w.lv==='info'?'info':w.lv==='crit'?'crit':'low']}<span class="grow">${w.t}</span><button class="btn ghost sm" data-act="${w.act}" ${w.v?`data-v="${w.v}"`:''}>${w.btn}</button></div>`).join('')}</div>`:'';}
 
 /* ---------- session ---------- */
-function logout(msg){if(TOKEN)call('api_logout',TOKEN).catch(()=>{});TOKEN=null;D=null;closeModal();closeDrawer();showLogin(msg||'');}
-setInterval(()=>{if(TOKEN&&Date.now()-lastActive>idleMs())logout('Locked after '+CFG.lock+' minutes of inactivity.');},30000);
+/* v4.4: keep the sign-in through a page refresh. Only for this browser tab (sessionStorage): closing the tab, Sign out,
+   the idle lock, or the server's 6-hour session limit all end it. The PIN is never stored, only the session key. */
+const SESS_K='wms.sess';
+function sessSave(){try{if(TOKEN)sessionStorage.setItem(SESS_K,JSON.stringify({t:TOKEN,a:lastActive}));else sessionStorage.removeItem(SESS_K);}catch(e){}}
+function resume(){let s=null;try{s=JSON.parse(sessionStorage.getItem(SESS_K)||'null');}catch(e){}
+  if(!s||!s.t)return showLogin();
+  if(Date.now()-(+s.a||0)>idleMs()){try{sessionStorage.removeItem(SESS_K);}catch(e){}call('api_logout',s.t).catch(()=>{});return showLogin('Locked after '+CFG.lock+' minutes of inactivity.');}
+  splash(true,'Restoring your session…');TOKEN=s.t;lastActive=Date.now();
+  call('api_boot',TOKEN).then(d=>{setData(d);const h=!IS_GAS&&decodeURIComponent(location.hash.slice(1));const r=h&&ROUTES.find(x=>x[0]===h);S.route=r&&navOK(r)?h:startRoute();render();sessSave();setTimeout(()=>splash(false),250);})
+    .catch(e=>{TOKEN=null;sessSave();splash(false);const m=String((e&&e.message)||e);showLogin(/SESSION_EXPIRED/.test(m)?'Your session expired. Please sign in again.':'Could not restore your session ('+m.replace(/^Error:\s*/,'')+'). Please sign in.');});}
+window.addEventListener('pagehide',()=>sessSave());
+function logout(msg){if(TOKEN)call('api_logout',TOKEN).catch(()=>{});TOKEN=null;sessSave();D=null;closeModal();closeDrawer();showLogin(msg||'');}
+setInterval(()=>{if(TOKEN&&Date.now()-lastActive>idleMs())logout('Locked after '+CFG.lock+' minutes of inactivity.');else sessSave();},30000);
 ['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{lastActive=Date.now();},{passive:true}));
 function splash(on,msg){let el=$('#splash');
   if(!el){el=document.createElement('div');el.id='splash';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
@@ -823,7 +834,7 @@ function showLogin(msg){
   $('#lg-form').addEventListener('submit',ev=>{ev.preventDefault();const u=$('#lg-user').value,p=$('#lg-pin').value;
     if(!u||!p){$('#lg-err').textContent='Select your name and enter your PIN.';return;}
     $('#lg-go').disabled=true;const t0=Date.now();splash(true,'Checking your PIN…');
-    call('api_login',u,p).then(r=>{splash(true,'Preparing your warehouse…');TOKEN=r.token;lastActive=Date.now();try{localStorage.setItem('wms.lastUser',u);}catch(e){}setData(r.boot);S.route=startRoute();render();
+    call('api_login',u,p).then(r=>{splash(true,'Preparing your warehouse…');TOKEN=r.token;lastActive=Date.now();sessSave();try{localStorage.setItem('wms.lastUser',u);}catch(e){}setData(r.boot);S.route=startRoute();render();
       setTimeout(()=>{splash(false);if(D&&D.me.pinDefault)setTimeout(()=>openPinForm(true),300);},Math.max(0,900-(Date.now()-t0)));})   // stays up at least ~1 s so it never just flashes
     .catch(e=>{splash(false);$('#lg-err').textContent=e.message.replace(/^Error:\s*/,'');$('#lg-pin').value='';$('#lg-go').disabled=false;});});
 }
@@ -1960,7 +1971,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal-root')
 window.addEventListener('error',e=>{try{toast('err','Unexpected error',e.message)}catch(_){}});
 
 /* ---------- boot ---------- */
-showLogin();
+resume();   // signed in already in this tab? pick up where you were; otherwise the sign-in screen
 </script>
 </body>
 </html>

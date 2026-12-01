@@ -39,6 +39,8 @@ The page sends each request to the Apps Script `/exec` link (`API_URL` near the 
 | `Seed.gs` | Demo data (demo PIN `1234` for every user; change it) |
 | `Glossary.gs` | Help glossary written into the Sheet |
 | `UseThisSheet.gs` | Sheet menu: set up, integrity check, reset demo data |
+| `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `favicon-32.png` | Company logo as the app icon (iPhone home screen, Android, browser tab) |
+| `manifest.webmanifest` | Lets phones install the page like an app (name, icon, colours) |
 
 The `.gs` files are kept here as a copy. They only run inside Google Apps Script.
 

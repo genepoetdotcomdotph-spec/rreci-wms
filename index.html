@@ -29,6 +29,7 @@
 #pend .btn{flex:none}#pend .pd-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent);transform-origin:left;animation:pdbar linear forwards}
 @keyframes pdbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 #modal-root.held{display:none}
+.rv-tbl{width:100%;border-collapse:collapse;margin:4px 0 10px;font-size:13.5px}.rv-tbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);text-align:left;padding:4px 6px;font-weight:600}.rv-tbl td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.rv-tbl td:first-child{color:var(--mut);white-space:nowrap}.rv-arrow{color:var(--accent);font-weight:700;text-align:center}.rv-eff{margin:4px 0 8px}
 @media (max-width:520px){#pend{flex-wrap:wrap}#pend .pd-txt{flex-basis:100%}#pend .btn{flex:1}}
 .vtag,.etag{display:inline-flex;align-items:center;gap:4px;font:600 11.5px/1 'Overpass',sans-serif;padding:4px 7px;border-radius:999px;margin-right:4px;white-space:nowrap}
 .vtag{background:var(--ok-bg);color:var(--ok-d)}.etag{background:var(--low-bg);color:var(--warn-ink);cursor:help}.vtag svg,.etag svg{width:13px;height:13px}
@@ -1846,19 +1847,19 @@ const legsOf=id=>{const t=D.txns.find(x=>x.id===id);if(!t)return [id];return t.t
 function verifyTxns(ids,undo){return act('txn.verify',{ids,undo},{keepModal:false});}
 function chkTags(t){return (t.ver?`<span class="vtag" title="Checked by ${esc(t.ver.by)} on ${fd(t.ver.ts)} ${ft(t.ver.ts)}"><i data-lucide="badge-check"></i>${esc(t.ver.by.split(' ')[0])}</span>`:'')
   +(t.ed?`<span class="etag" title="Edited by ${esc(t.ed.by)} on ${fd(t.ed.ts)} ${ft(t.ed.ts)}: ${esc(t.ed.d)}"><i data-lucide="pencil-line"></i>Edited${t.ed.n>1?' ×'+t.ed.n:''}</span>`:'');}
-function openTxnEdit(id){if(!guard('txn.edit','edit ledger entries'))return;const t=D.txns.find(x=>x.id===id);if(!t)return toast('err','Not found','Ledger entry not found.');
-  const isT=t.type==='transfer',out=t.delta<0,legs=legsOf(id),raw=t.rsn!=null?t.rsn:t.reason;let cur=IX.items[t.itemId]||itemOf(t.itemId);
+function openTxnEdit(id,pre){if(!guard('txn.edit','edit ledger entries'))return;pre=pre||{};const pv=(k,d)=>pre[k]!=null?pre[k]:d;const t=D.txns.find(x=>x.id===id);if(!t)return toast('err','Not found','Ledger entry not found.');
+  const isT=t.type==='transfer',out=t.delta<0,legs=legsOf(id),raw=t.rsn!=null?t.rsn:t.reason;let cur=IX.items[pv('item',t.itemId)]||IX.items[t.itemId]||itemOf(t.itemId);
   const rs=(D.ref.reasons||[]).filter(r=>(out?OUT_REASONS:IN_REASONS).includes(r)||!ALL_DIR_REASONS.includes(r));if(raw&&!rs.includes(raw))rs.unshift(raw);
   const other=isT?D.txns.find(x=>legs.includes(x.id)&&x.id!==t.id):null;
   openForm({kicker:'CORRECT A WRONG ENTRY · '+t.id+(other?' + '+other.id:''),title:'Edit Ledger Entry',ok:'Save correction',fields:[
-    {id:'item',label:'Item',type:'select',search:true,opts:D.items.filter(i=>i.status==='active'||i.id===t.itemId).map(i=>opt(i.id,`${i.code} — ${i.name} (${fmtQ(i.total)} ${i.uom})`)),value:t.itemId,wide:true,req:true},
-    ...(isT?[]:[{id:'loc',label:out?'Taken from':'Put into',type:'select',opts:locOpts(cur,false,true),value:t.loc,req:true}]),
-    {id:'qty',label:'Quantity ('+(out?'out':'in')+')',type:'number',attrs:qAttrs(cur.uom,true),value:Math.abs(t.delta),req:true},
-    ...(isT?[]:[{id:'reason',label:'Reason',type:'select',opts:rs.map(r=>opt(r,r)),value:raw},
-      {id:'proj',label:'Project',type:'select',opts:[opt('','— none —'),...D.ref.projects.map(p=>opt(p.id,p.id+' · '+p.name))],value:t.project||''},
-      {id:'party',label:'Party (supplier, received by…)',value:t.party||''}]),
-    {id:'note',label:'Remarks',value:t.note||'',wide:!isT},
-    {id:'why',label:'Why is it being corrected? <em>*</em>',wide:true,req:true,value:'',hint:'Kept with the entry, together with the old values.'}],
+    {id:'item',label:'Item',type:'select',search:true,opts:D.items.filter(i=>i.status==='active'||i.id===t.itemId).map(i=>opt(i.id,`${i.code} — ${i.name} (${fmtQ(i.total)} ${i.uom})`)),value:pv('item',t.itemId),wide:true,req:true},
+    ...(isT?[]:[{id:'loc',label:out?'Taken from':'Put into',type:'select',opts:locOpts(cur,false,true),value:pv('loc',t.loc),req:true}]),
+    {id:'qty',label:'Quantity ('+(out?'out':'in')+')',type:'number',attrs:qAttrs(cur.uom,true),value:pv('qty',Math.abs(t.delta)),req:true},
+    ...(isT?[]:[{id:'reason',label:'Reason',type:'select',opts:rs.map(r=>opt(r,r)),value:pv('reason',raw)},
+      {id:'proj',label:'Project',type:'select',opts:[opt('','— none —'),...D.ref.projects.map(p=>opt(p.id,p.id+' · '+p.name))],value:pv('proj',t.project||'')},
+      {id:'party',label:'Party (supplier, received by…)',value:pv('party',t.party||'')}]),
+    {id:'note',label:'Remarks',value:pv('note',t.note||''),wide:!isT},
+    {id:'why',label:'Why is it being corrected? <em>*</em>',wide:true,req:true,value:pv('why',''),hint:'Kept with the entry, together with the old values.'}],
     onChange:(id,v)=>{if(id==='item'){cur=IX.items[v.item];setQ(['qty'],cur.uom,true);if(!isT)setSelect('loc',locOpts(cur,false,true),v.loc);}},
     onInput:v=>{const i=IX.items[v.item];if(!i)return[];const w=[],q=pq(v.qty),was=Math.abs(t.delta);
       w.push(`Was: ${sgn(t.delta)} ${itemOf(t.itemId).uom} ${itemOf(t.itemId).code} at ${t.loc}${isT?' (transfer '+(other?other.loc+' side too':'')+')':''} · recorded by ${t.by} on ${fd(t.ts)}`);
@@ -1867,7 +1868,28 @@ function openTxnEdit(id){if(!guard('txn.edit','edit ledger entries'))return;cons
       if(!isT&&q>0){const loc=v.loc,same=v.item===t.itemId&&loc===t.loc,have=(i.byLoc[loc]||0)+(same?-t.delta:0),after=r2(have+(out?-q:q));if(after<0)w.push(`!Only ${fmtQ(have)} ${i.uom} would be at ${loc}, so this cannot be saved.`);}
       if(/Purchase/.test(raw)&&(q!==was||v.item!==t.itemId))w.push('This was a delivery: the average unit cost is not recalculated.');
       if(t.ver)w.push('This entry was verified. After the edit it needs to be verified again.');return w;},
-    onSubmit:v=>act('txn.edit',Object.assign({txnId:t.id,itemId:v.item,qty:v.qty,note:v.note,why:v.why},isT?{}:{locId:v.loc,reason:v.reason,projectId:v.proj,party:v.party}))});}
+    onSubmit:v=>{   // v4.5: a review step shows old → new before the 5-second Undo
+      const i0=itemOf(t.itemId),i1=IX.items[v.item]||i0,q=pq(v.qty),was=Math.abs(t.delta),sg=out?'−':'+',ch=[];
+      const row=(k,a,b)=>ch.push(`<tr><td>${k}</td><td>${esc(a)}</td><td class="rv-arrow">→</td><td><b>${esc(b)}</b></td></tr>`);
+      if(v.item!==t.itemId)row('Item',i0.code+' — '+i0.name,i1.code+' — '+i1.name);
+      if(q!==was)row('Quantity',sg+fmtQ(was)+' '+i0.uom,sg+fmtQ(q)+' '+i1.uom);
+      if(!isT&&v.loc!==t.loc)row(out?'Taken from':'Put into',locName(t.loc),locName(v.loc));
+      if(!isT&&v.reason!==raw)row('Reason',raw||'—',v.reason||'—');
+      if(!isT&&String(v.proj||'')!==String(t.project||''))row('Project',t.project||'—',v.proj||'—');
+      if(!isT&&String(v.party||'').trim()!==String(t.party||''))row('Party',t.party||'—',String(v.party||'').trim()||'—');
+      if(String(v.note||'').trim()!==String(t.note||''))row('Remarks',t.note||'—',String(v.note||'').trim()||'—');
+      if(!ch.length){toast('err','Nothing changed','Change at least one value, or close the form.');return null;}
+      const eff=[];const add=(it,l,d)=>{if(d)eff.push(`${d>0?'+':'−'}${fmtQ(Math.abs(d))} ${it.uom} ${it.code} at ${l}`);};
+      if(isT)add(i1,'both sides of the transfer (each)',q!==was||v.item!==t.itemId?q-was:0);
+      else if(v.item===t.itemId&&v.loc===t.loc)add(i0,t.loc,(out?-1:1)*(q-was));
+      else{add(i0,t.loc,-t.delta);add(i1,v.loc,(out?-1:1)*q);}
+      const send=()=>act('txn.edit',Object.assign({txnId:t.id,itemId:v.item,qty:v.qty,note:v.note,why:v.why},isT?{}:{locId:v.loc,reason:v.reason,projectId:v.proj,party:v.party})).then(r=>{if(r===null)openTxnEdit(id,v);return r;});
+      confirmBox({kicker:'CONFIRM CORRECTION · '+t.id,title:'Save this correction?',
+        body:`<table class="rv-tbl"><tr><th></th><th>Was</th><th></th><th>Will be</th></tr>${ch.join('')}</table>`
+          +(eff.length?`<div class="rv-eff">Stock change: <b>${esc(eff.join(' · '))}</b></div>`:'')
+          +`<div class="rv-eff">Why: ${esc(v.why)}</div><span class="uom">Recorded in the audit trail under your name, with the old values. You still get 5 seconds to undo after this.</span>`,
+        ok:'Yes, save correction',onOk:send,onCancel:()=>openTxnEdit(id,v)});
+      return null;}});}
 /* v4.5: tie a user to the site(s) they work at */
 function openSitesForm(uid){if(!guard('user.manage','manage users'))return;const u=(D.users||[]).find(x=>x.id===uid);if(!u)return;const cur=u.sites||[];
   const grp=(t,l)=>{const L=D.ref.locations.filter(x=>x.type===t);return L.length?`<div class="st-grp"><b>${l}</b>${L.map(x=>`<label class="st-row"><input type="checkbox" value="${esc(x.id)}" ${cur.includes(x.id)?'checked':''}><span><span class="mono">${esc(x.id)}</span> · ${esc(x.name)}${x.closed?' <em>(closed)</em>':''}</span></label>`).join('')}</div>`:'';};
